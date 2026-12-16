@@ -22,6 +22,11 @@ public sealed partial class MainViewModel : ObservableObject
         _services = services;
         Player = new PlayerViewModel(services);
         Player.CurrentTrackChanged += OnCurrentTrackChanged;
+        Player.RatingChanged += track =>
+        {
+            foreach (var row in Tracks)
+                if (row.Track.Id == track.Id) row.RefreshRating();
+        };
 
         LibraryNav =
         [
@@ -266,6 +271,7 @@ public sealed partial class MainViewModel : ObservableObject
             _services.Library.SetRating(row.Track, rating);
             row.RefreshRating();
         }
+        Player.RefreshStars();
     }
 
     private void OnCurrentTrackChanged(Track? track)

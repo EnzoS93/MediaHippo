@@ -103,7 +103,6 @@
     <Setter Property="Foreground" Value="#2A1F5C" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Effect" Value="drop-shadow(0 6 24 #73FF9A4D)" />
   </Style>
   <Style Selector="Button.play:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="#FFF4EA" />
@@ -217,10 +216,62 @@
     <Setter Property="IsVisible" Value="False" />
   </Style>
 
-  <!-- Slider sottili (avanzamento e volume) -->
+  <!-- Slider (avanzamento e volume): centrati verticalmente -->
   <Style Selector="Slider.thin">
-    <Setter Property="Height" Value="20" />
-    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="Slider.thin:horizontal">
+    <Setter Property="MinHeight" Value="0" />
+  </Style>
+
+  <!-- Stelle di valutazione cliccabili -->
+  <Style Selector="Button.star">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="1,0" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="44" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="#33FFFFFF" />
+  </Style>
+  <Style Selector="Button.star.on">
+    <Setter Property="Foreground" Value="{StaticResource MhAccentLight}" />
+  </Style>
+  <Style Selector="Button.star:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource MhAccent}" />
+  </Style>
+  <Style Selector="Button.star:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="#1AFFFFFF" />
+  </Style>
+
+  <!-- Coda nel pannello destro: righe a filo, senza margini attorno -->
+  <Style Selector="ListBox.queue">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0" />
+  </Style>
+  <Style Selector="ListBox.queue ListBoxItem">
+    <Setter Property="Padding" Value="24,7" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="ListBox.queue ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource MhHover}" />
+  </Style>
+  <Style Selector="ListBox.queue ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource MhSelected}" />
+  </Style>
+
+  <!-- Barra del titolo disegnata da Avalonia: solo i pulsanti, il titolo lo disegna già l'app. -->
+  <Style Selector="WindowDrawnDecorations">
+    <Setter Property="TitleBarDecorations" Value="MinimizeButton, MaximizeButton, CloseButton" />
   </Style>
 
   <!-- Etichette tipo "FLAC 24/96" -->

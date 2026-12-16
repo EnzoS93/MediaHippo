@@ -53,6 +53,41 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty] public partial RepeatMode Repeat { get; set; }
     [ObservableProperty] public partial string? LastError { get; set; }
 
+    public bool HasTrack => CurrentTrack is not null;
+    public bool Star1 => (CurrentTrack?.Rating ?? 0) >= 1;
+    public bool Star2 => (CurrentTrack?.Rating ?? 0) >= 2;
+    public bool Star3 => (CurrentTrack?.Rating ?? 0) >= 3;
+    public bool Star4 => (CurrentTrack?.Rating ?? 0) >= 4;
+    public bool Star5 => (CurrentTrack?.Rating ?? 0) >= 5;
+
+    /// <summary>La valutazione del brano corrente è cambiata dalla barra di trasporto.</summary>
+    public event Action<Track>? RatingChanged;
+
+    partial void OnCurrentTrackChanged(Track? value)
+    {
+        OnPropertyChanged(nameof(HasTrack));
+        RefreshStars();
+    }
+
+    public void RefreshStars()
+    {
+        OnPropertyChanged(nameof(Star1));
+        OnPropertyChanged(nameof(Star2));
+        OnPropertyChanged(nameof(Star3));
+        OnPropertyChanged(nameof(Star4));
+        OnPropertyChanged(nameof(Star5));
+    }
+
+    /// <summary>Clic sulla stella N: imposta N stelle; un secondo clic sulla stessa stella toglie la valutazione.</summary>
+    [RelayCommand]
+    private void Rate(string? stars)
+    {
+        if (CurrentTrack is not { } track || !int.TryParse(stars, out var value)) return;
+        _services.Library.SetRating(track, track.Rating == value ? 0 : value);
+        RefreshStars();
+        RatingChanged?.Invoke(track);
+    }
+
     public bool IsRepeatOn => Repeat != RepeatMode.Off;
     public bool IsRepeatOne => Repeat == RepeatMode.One;
 
