@@ -8,7 +8,7 @@ namespace MediaHippo.Core.Library;
 /// </summary>
 public sealed class LibraryDatabase : IDisposable
 {
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
 
     private readonly SqliteConnection _connection;
     private readonly Lock _gate = new();
@@ -42,7 +42,14 @@ public sealed class LibraryDatabase : IDisposable
     {
         var version = Convert.ToInt32(Scalar("PRAGMA user_version;"));
         if (version >= SchemaVersion) return;
+        if (version < 1) CreateSchemaV1();
+        // v2: playlist automatiche, le regole sono salvate in JSON (null = playlist normale).
+        if (version < 2) Execute("ALTER TABLE playlists ADD COLUMN rules TEXT;");
+        Execute($"PRAGMA user_version = {SchemaVersion};");
+    }
 
+    private void CreateSchemaV1()
+    {
         Execute("""
             CREATE TABLE IF NOT EXISTS tracks (
                 id              INTEGER PRIMARY KEY,
@@ -102,7 +109,6 @@ public sealed class LibraryDatabase : IDisposable
             );
             CREATE INDEX IF NOT EXISTS ix_playlist_items_track ON playlist_items(track_id);
             """);
-        Execute($"PRAGMA user_version = {SchemaVersion};");
     }
 
     // ---------- Lettura ----------
@@ -322,16 +328,33 @@ public sealed class LibraryDatabase : IDisposable
 
     // ---------- Playlist ----------
 
-    public List<(long Id, string Name)> LoadPlaylists()
+    public List<(long Id, string Name)> LoadPlaylists() =>
+        LoadAllPlaylists().Select(p => (p.Id, p.Name)).ToList();
+
+    /// <summary>Tutte le playlist; <c>Rules</c> è il JSON delle regole per quelle automatiche, altrimenti null.</summary>
+    public List<(long Id, string Name, string? Rules)> LoadAllPlaylists()
     {
         lock (_gate)
         {
             using var cmd = _connection.CreateCommand();
-            cmd.CommandText = "SELECT id, name FROM playlists ORDER BY name COLLATE NOCASE;";
-            var list = new List<(long, string)>();
+            cmd.CommandText = "SELECT id, name, rules FROM playlists ORDER BY name COLLATE NOCASE;";
+            var list = new List<(long, string, string?)>();
             using var reader = cmd.ExecuteReader();
-            while (reader.Read()) list.Add((reader.GetInt64(0), reader.GetString(1)));
+            while (reader.Read()) list.Add((reader.GetInt64(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2)));
             return list;
+        }
+    }
+
+    /// <summary>Salva le regole di una playlist automatica (null la rende normale).</summary>
+    public void SavePlaylistRules(long playlistId, string? rulesJson)
+    {
+        lock (_gate)
+        {
+            using var cmd = _connection.CreateCommand();
+            cmd.CommandText = "UPDATE playlists SET rules = $r WHERE id = $id;";
+            cmd.Parameters.AddWithValue("$r", (object?)rulesJson ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("$id", playlistId);
+            cmd.ExecuteNonQuery();
         }
     }
 

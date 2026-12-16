@@ -32,6 +32,10 @@ public sealed partial class NavItem : ObservableObject
     public LibraryGrouping? Grouping { get; }
     public long PlaylistId { get; }
 
+    /// <summary>Regole della playlist automatica; null per le playlist normali.</summary>
+    public SmartPlaylist? Smart { get; set; }
+    public bool IsSmart => Smart is not null;
+
     [ObservableProperty]
     public partial string Count { get; set; } = "";
 }

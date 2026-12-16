@@ -176,14 +176,21 @@
                     <Button Classes="icon" Width="26" Height="26" ToolTip.Tip="Importa playlist M3U" Click="OnImportPlaylistClick">
                       <v:StrokeIcon Data="{StaticResource IconFolder}" Width="14" Height="14" />
                     </Button>
-                    <Button Classes="icon" Width="26" Height="26" ToolTip.Tip="Nuova playlist" Click="OnNewPlaylistClick">
+                    <Button Classes="icon" Width="26" Height="26" ToolTip.Tip="Nuova playlist">
                       <v:StrokeIcon Data="{StaticResource IconPlus}" Width="14" Height="14" />
+                      <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                          <MenuItem Header="Nuova playlist…" Click="OnNewPlaylistClick" />
+                          <MenuItem Header="Nuova playlist automatica…" Click="OnNewSmartPlaylistClick" />
+                        </MenuFlyout>
+                      </Button.Flyout>
                     </Button>
                   </StackPanel>
                 </Grid>
                 <ListBox x:Name="PlaylistList" Classes="nav" ItemsSource="{Binding Playlists}" SelectedItem="{Binding SelectedPlaylist}">
                   <ListBox.ContextMenu>
-                    <ContextMenu>
+                    <ContextMenu Opening="OnPlaylistMenuOpening">
+                      <MenuItem x:Name="EditRulesMenu" Header="Modifica regole…" Click="OnEditSmartPlaylistClick" />
                       <MenuItem Header="Rinomina…" Click="OnRenamePlaylistClick" />
                       <MenuItem Header="Esporta in M3U…" Click="OnExportPlaylistClick" />
                       <Separator />

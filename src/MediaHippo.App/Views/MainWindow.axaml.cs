@@ -167,7 +167,7 @@ public partial class MainWindow : Window
         var rows = SelectedRows();
         if (rows.Count == 0) return;
         // In una playlist "elimina" toglie i brani dalla playlist, senza toccare i file.
-        if (Vm.SelectedPlaylist is not null)
+        if (Vm.SelectedPlaylist is { IsSmart: false })
         {
             Vm.RemoveFromPlaylist(rows);
             return;
@@ -396,7 +396,7 @@ public partial class MainWindow : Window
 
     private void OnTrackMenuOpening(object? sender, System.ComponentModel.CancelEventArgs e)
     {
-        RemoveFromPlaylistMenu.IsVisible = Vm.SelectedPlaylist is not null;
+        RemoveFromPlaylistMenu.IsVisible = Vm.SelectedPlaylist is { IsSmart: false };
         var items = new List<object>();
         var create = new MenuItem { Header = "Nuova playlist…" };
         create.Click += async (_, _) =>
@@ -407,8 +407,8 @@ public partial class MainWindow : Window
             Vm.AddToPlaylist(Vm.CreatePlaylist(name), rows);
         };
         items.Add(create);
-        if (Vm.Playlists.Count > 0) items.Add(new Separator());
-        foreach (var playlist in Vm.Playlists)
+        if (Vm.ManualPlaylists.Any()) items.Add(new Separator());
+        foreach (var playlist in Vm.ManualPlaylists)
         {
             var item = new MenuItem { Header = playlist.Name };
             item.Click += (_, _) => Vm.AddToPlaylist(playlist, SelectedRows());
@@ -431,6 +431,24 @@ public partial class MainWindow : Window
         var name = await TextPrompt.ShowAsync(this, "Nuova playlist");
         if (name is not null) Vm.SelectedPlaylist = Vm.CreatePlaylist(name);
     }
+
+    private async void OnNewSmartPlaylistClick(object? sender, RoutedEventArgs e)
+    {
+        var dialog = new SmartPlaylistWindow("Preferite non ascoltate", null, Vm.CountSmart);
+        await dialog.ShowDialog(this);
+        if (dialog.Result is { } smart) Vm.SelectedPlaylist = Vm.CreateSmartPlaylist(dialog.ResultName, smart);
+    }
+
+    private async void OnEditSmartPlaylistClick(object? sender, RoutedEventArgs e)
+    {
+        if (PlaylistList.SelectedItem is not NavItem { Smart: { } current } playlist) return;
+        var dialog = new SmartPlaylistWindow(playlist.Name, current, Vm.CountSmart);
+        await dialog.ShowDialog(this);
+        if (dialog.Result is { } smart) Vm.UpdateSmartPlaylist(playlist, dialog.ResultName, smart);
+    }
+
+    private void OnPlaylistMenuOpening(object? sender, System.ComponentModel.CancelEventArgs e) =>
+        EditRulesMenu.IsVisible = PlaylistList.SelectedItem is NavItem { IsSmart: true };
 
     private async void OnRenamePlaylistClick(object? sender, RoutedEventArgs e)
     {
