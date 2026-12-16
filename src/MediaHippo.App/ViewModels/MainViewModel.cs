@@ -1,0 +1,405 @@
+using System.Collections.ObjectModel;
+using Avalonia;
+using Avalonia.Media;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using MediaHippo.App.Services;
+using MediaHippo.Core.Library;
+
+namespace MediaHippo.App.ViewModels;
+
+public sealed partial class MainViewModel : ObservableObject
+{
+    private readonly AppServices _services;
+    private readonly DispatcherTimer _searchDebounce;
+    private readonly DispatcherTimer _libraryRefresh;
+    private CancellationTokenSource? _scanCancellation;
+    private TrackRow? _playingRow;
+
+    public MainViewModel(AppServices services)
+    {
+        _services = services;
+        Player = new PlayerViewModel(services);
+        Player.CurrentTrackChanged += OnCurrentTrackChanged;
+
+        LibraryNav =
+        [
+            new NavItem("Brani", Icon("IconMusic"), NavKind.AllTracks),
+            new NavItem("Album", Icon("IconDisc"), NavKind.Grouped, LibraryGrouping.Album),
+            new NavItem("Artisti", Icon("IconUser"), NavKind.Grouped, LibraryGrouping.AlbumArtist),
+            new NavItem("Generi", Icon("IconTag"), NavKind.Grouped, LibraryGrouping.Genre),
+            new NavItem("Anni", Icon("IconCalendar"), NavKind.Grouped, LibraryGrouping.Year),
+            new NavItem("Cartelle", Icon("IconFolder"), NavKind.Grouped, LibraryGrouping.Folder),
+            new NavItem("Coda", Icon("IconQueue"), NavKind.Queue),
+        ];
+
+        _searchDebounce = new DispatcherTimer(TimeSpan.FromMilliseconds(180), DispatcherPriority.Background, (_, _) =>
+        {
+            _searchDebounce!.Stop();
+            Refresh();
+        });
+        // Durante la scansione la vista si aggiorna al massimo ogni 2 secondi.
+        _libraryRefresh = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) =>
+        {
+            _libraryRefresh!.Stop();
+            UpdateCounts();
+            Refresh(keepGroup: true);
+        });
+        _services.Library.Changed += () => Dispatcher.UIThread.Post(() =>
+        {
+            if (!_libraryRefresh.IsEnabled) _libraryRefresh.Start();
+        });
+
+        SelectedNav = LibraryNav[0];
+        UpdateDriveInfo();
+    }
+
+    public PlayerViewModel Player { get; }
+
+    public ObservableCollection<NavItem> LibraryNav { get; }
+    public ObservableCollection<NavItem> Playlists { get; } = [];
+    public ObservableCollection<GroupItem> Groups { get; } = [];
+
+    [ObservableProperty] public partial NavItem? SelectedNav { get; set; }
+    [ObservableProperty] public partial NavItem? SelectedPlaylist { get; set; }
+    [ObservableProperty] public partial GroupItem? SelectedGroup { get; set; }
+    [ObservableProperty] public partial IReadOnlyList<TrackRow> Tracks { get; set; } = [];
+    [ObservableProperty] public partial string SearchText { get; set; } = "";
+    [ObservableProperty] public partial string Heading { get; set; } = "Brani";
+    [ObservableProperty] public partial string Summary { get; set; } = "";
+    [ObservableProperty] public partial bool ShowGroups { get; set; }
+    [ObservableProperty] public partial bool IsScanning { get; set; }
+    [ObservableProperty] public partial string ScanStatus { get; set; } = "";
+    [ObservableProperty] public partial double ScanPercent { get; set; }
+    [ObservableProperty] public partial bool IsLibraryEmpty { get; set; }
+    [ObservableProperty] public partial string DriveName { get; set; } = "";
+    [ObservableProperty] public partial string DriveDetails { get; set; } = "";
+    [ObservableProperty] public partial double DriveUsedPercent { get; set; }
+
+    public bool HasLibraryFolders => _services.Settings.LibraryFolders.Count > 0;
+
+    public AppServices Services => _services;
+
+    // ---------- Avvio ----------
+
+    public void Start()
+    {
+        Task.Run(() =>
+        {
+            _services.Library.Load();
+            Dispatcher.UIThread.Post(() =>
+            {
+                LoadPlaylists();
+                UpdateCounts();
+                Refresh();
+                if (HasLibraryFolders) _ = ScanAsync();
+            });
+        });
+    }
+
+    public void SaveState()
+    {
+        _scanCancellation?.Cancel();
+        _services.SaveSettings();
+    }
+
+    // ---------- Navigazione e ricerca ----------
+
+    partial void OnSelectedNavChanged(NavItem? value)
+    {
+        if (value is null) return;
+        SelectedPlaylist = null;
+        SelectedGroup = null;
+        Refresh();
+    }
+
+    partial void OnSelectedPlaylistChanged(NavItem? value)
+    {
+        if (value is null) return;
+        SelectedNav = null;
+        Refresh();
+    }
+
+    partial void OnSelectedGroupChanged(GroupItem? value) => RefreshTracks();
+
+    partial void OnSearchTextChanged(string value)
+    {
+        _searchDebounce.Stop();
+        _searchDebounce.Start();
+    }
+
+    private NavItem? ActiveNav => SelectedPlaylist ?? SelectedNav;
+
+    private void Refresh(bool keepGroup = false)
+    {
+        var nav = ActiveNav;
+        if (nav is null) return;
+        Heading = nav.Name;
+        ShowGroups = nav.Kind == NavKind.Grouped;
+
+        if (ShowGroups && nav.Grouping is { } grouping)
+        {
+            var selectedKey = keepGroup ? SelectedGroup?.Key : null;
+            var source = string.IsNullOrWhiteSpace(SearchText) ? null : _services.Library.Query(SearchText);
+            var groups = _services.Library.GetGroups(grouping, source);
+            Groups.Clear();
+            foreach (var g in groups) Groups.Add(new GroupItem(g.Key, g.Name, g.TrackCount.ToString("N0")));
+            SelectedGroup = selectedKey is null ? Groups.FirstOrDefault() : Groups.FirstOrDefault(g => g.Key == selectedKey) ?? Groups.FirstOrDefault();
+        }
+        else
+        {
+            Groups.Clear();
+        }
+        RefreshTracks();
+    }
+
+    private void RefreshTracks()
+    {
+        var nav = ActiveNav;
+        if (nav is null) return;
+        List<Track> tracks;
+        switch (nav.Kind)
+        {
+            case NavKind.Grouped when nav.Grouping is { } grouping:
+                tracks = SelectedGroup is null ? [] : _services.Library.Query(SearchText, grouping, SelectedGroup.Key);
+                break;
+            case NavKind.Playlist:
+                tracks = _services.Library.GetMany(_services.Database.LoadPlaylistTrackIds(nav.PlaylistId));
+                if (!string.IsNullOrWhiteSpace(SearchText))
+                {
+                    var hits = _services.Database.Search(SearchText);
+                    tracks = tracks.Where(t => hits.Contains(t.Id)).ToList();
+                }
+                break;
+            case NavKind.Queue:
+                tracks = [.. _services.Player.Queue.Items];
+                break;
+            default:
+                tracks = _services.Library.Query(SearchText);
+                break;
+        }
+
+        var current = Player.CurrentTrack;
+        _playingRow = null;
+        var rows = new List<TrackRow>(tracks.Count);
+        for (var i = 0; i < tracks.Count; i++)
+        {
+            var row = new TrackRow(tracks[i], i + 1);
+            if (current is not null && tracks[i].Id == current.Id)
+            {
+                row.IsPlaying = true;
+                _playingRow = row;
+            }
+            rows.Add(row);
+        }
+        Tracks = rows;
+
+        var totalMs = tracks.Sum(t => (long)t.DurationMs);
+        var hours = totalMs / 3_600_000.0;
+        var minutes = Math.Max(1, (int)Math.Round(totalMs / 60_000.0));
+        var count = tracks.Count == 1 ? "1 brano" : $"{tracks.Count:N0} brani";
+        Summary = tracks.Count == 0 ? "Nessun brano"
+            : count + " · " + (hours >= 1.5 ? $"{hours:N0} ore" : minutes == 1 ? "1 minuto" : $"{minutes:N0} minuti");
+        IsLibraryEmpty = _services.Library.Count == 0 && !IsScanning;
+    }
+
+    private void UpdateCounts()
+    {
+        var all = _services.Library.Snapshot();
+        LibraryNav[0].Count = all.Count.ToString("N0");
+        foreach (var nav in LibraryNav.Where(n => n.Kind == NavKind.Grouped && n.Grouping is not null))
+            nav.Count = all.Select(t => MusicLibrary.KeyOf(t, nav.Grouping!.Value)).Distinct(StringComparer.OrdinalIgnoreCase).Count().ToString("N0");
+        LibraryNav[^1].Count = _services.Player.Queue.Items.Count.ToString("N0");
+        UpdateDriveInfo(all.Count);
+    }
+
+    private void UpdateDriveInfo(int? trackCount = null)
+    {
+        try
+        {
+            var drive = new DriveInfo(_services.Paths.DriveRoot);
+            var label = string.IsNullOrWhiteSpace(drive.VolumeLabel) ? "Unità" : drive.VolumeLabel;
+            DriveName = $"{label} ({drive.Name.TrimEnd('\\', '/')})";
+            var used = drive.TotalSize - drive.AvailableFreeSpace;
+            DriveUsedPercent = drive.TotalSize > 0 ? used * 100.0 / drive.TotalSize : 0;
+            DriveDetails = $"{FormatSize(used)} di {FormatSize(drive.TotalSize)} · {(trackCount ?? _services.Library.Count):N0} brani";
+        }
+        catch (Exception)
+        {
+            DriveName = "Unità";
+            DriveDetails = "";
+        }
+    }
+
+    private static string FormatSize(long bytes) =>
+        bytes >= 1L << 40 ? $"{bytes / (double)(1L << 40):0.0} TB" : $"{bytes / (double)(1L << 30):N0} GB";
+
+    // ---------- Riproduzione ----------
+
+    public void PlayRow(TrackRow row)
+    {
+        var list = Tracks;
+        var index = -1;
+        for (var i = 0; i < list.Count; i++)
+            if (ReferenceEquals(list[i], row)) { index = i; break; }
+        if (index < 0) return;
+        var tracks = list.Select(r => r.Track).ToList();
+        if (ActiveNav?.Kind == NavKind.Queue)
+            Task.Run(() => _services.Player.PlayQueueItem(index));
+        else
+            Task.Run(() => _services.Player.PlayTracks(tracks, index));
+    }
+
+    public void PlayNext(IEnumerable<TrackRow> rows) => _services.Player.PlayNext(rows.Select(r => r.Track).ToList());
+
+    public void Enqueue(IEnumerable<TrackRow> rows)
+    {
+        var tracks = rows.Select(r => r.Track).ToList();
+        Task.Run(() => _services.Player.Enqueue(tracks));
+    }
+
+    public void SetRating(IEnumerable<TrackRow> rows, int rating)
+    {
+        foreach (var row in rows)
+        {
+            _services.Library.SetRating(row.Track, rating);
+            row.RefreshRating();
+        }
+    }
+
+    private void OnCurrentTrackChanged(Track? track)
+    {
+        if (_playingRow is not null) _playingRow.IsPlaying = false;
+        _playingRow = track is null ? null : Tracks.FirstOrDefault(r => r.Track.Id == track.Id);
+        if (_playingRow is not null) _playingRow.IsPlaying = true;
+        LibraryNav[^1].Count = _services.Player.Queue.Items.Count.ToString("N0");
+        if (ActiveNav?.Kind == NavKind.Queue) RefreshTracks();
+    }
+
+    // ---------- Playlist ----------
+
+    private void LoadPlaylists()
+    {
+        Playlists.Clear();
+        foreach (var (id, name) in _services.Database.LoadPlaylists())
+        {
+            var item = new NavItem(name, Icon("IconPlaylist"), NavKind.Playlist, playlistId: id);
+            item.Count = _services.Database.LoadPlaylistTrackIds(id).Count.ToString("N0");
+            Playlists.Add(item);
+        }
+    }
+
+    public NavItem CreatePlaylist(string name)
+    {
+        var id = _services.Database.CreatePlaylist(name);
+        var item = new NavItem(name, Icon("IconPlaylist"), NavKind.Playlist, playlistId: id) { Count = "0" };
+        Playlists.Add(item);
+        return item;
+    }
+
+    public void AddToPlaylist(NavItem playlist, IEnumerable<TrackRow> rows)
+    {
+        _services.Database.AppendToPlaylist(playlist.PlaylistId, rows.Select(r => r.Track.Id));
+        playlist.Count = _services.Database.LoadPlaylistTrackIds(playlist.PlaylistId).Count.ToString("N0");
+        if (SelectedPlaylist == playlist) RefreshTracks();
+    }
+
+    public void RemoveFromPlaylist(IEnumerable<TrackRow> rows)
+    {
+        if (SelectedPlaylist is not { } playlist) return;
+        var remove = rows.Select(r => r.Track.Id).ToHashSet();
+        var ids = _services.Database.LoadPlaylistTrackIds(playlist.PlaylistId).Where(id => !remove.Contains(id)).ToList();
+        _services.Database.SavePlaylistTracks(playlist.PlaylistId, ids);
+        playlist.Count = ids.Count.ToString("N0");
+        RefreshTracks();
+    }
+
+    public void RenamePlaylist(NavItem playlist, string name)
+    {
+        _services.Database.RenamePlaylist(playlist.PlaylistId, name);
+        playlist.Name = name;
+        if (SelectedPlaylist == playlist) Heading = name;
+    }
+
+    public void DeletePlaylist(NavItem playlist)
+    {
+        _services.Database.DeletePlaylist(playlist.PlaylistId);
+        Playlists.Remove(playlist);
+        if (SelectedPlaylist == playlist) SelectedNav = LibraryNav[0];
+    }
+
+    public int ImportPlaylist(string file)
+    {
+        var name = Path.GetFileNameWithoutExtension(file);
+        var wanted = M3uPlaylist.Import(file).Select(_services.Paths.ToStored).ToList();
+        var byPath = _services.Library.Snapshot().ToDictionary(t => t.Path, t => t.Id, StringComparer.OrdinalIgnoreCase);
+        var ids = wanted.Where(byPath.ContainsKey).Select(p => byPath[p]).ToList();
+        var item = CreatePlaylist(name);
+        _services.Database.SavePlaylistTracks(item.PlaylistId, ids);
+        item.Count = ids.Count.ToString("N0");
+        return wanted.Count - ids.Count;
+    }
+
+    public void ExportPlaylist(NavItem playlist, string file)
+    {
+        var tracks = _services.Library.GetMany(_services.Database.LoadPlaylistTrackIds(playlist.PlaylistId));
+        M3uPlaylist.Export(file, tracks.Select(t => (_services.Paths.ToAbsolute(t.Path), t)));
+    }
+
+    // ---------- Scansione ----------
+
+    [RelayCommand]
+    public async Task ScanAsync()
+    {
+        if (IsScanning || !HasLibraryFolders) return;
+        IsScanning = true;
+        IsLibraryEmpty = false;
+        _scanCancellation = new CancellationTokenSource();
+        var progress = new Progress<ScanProgress>(p =>
+        {
+            ScanPercent = p.FilesToRead == 0 ? 0 : p.FilesRead * 100.0 / p.FilesToRead;
+            ScanStatus = p.FilesToRead == 0
+                ? $"Controllo cartelle… {p.FilesFound:N0} file"
+                : $"Lettura tag {p.FilesRead:N0} di {p.FilesToRead:N0}";
+        });
+        try
+        {
+            var folders = _services.Settings.LibraryFolders.ToList();
+            var threads = _services.Settings.ScanThreads;
+            var result = await Task.Run(() => _services.Scanner.ScanAsync(folders, threads, progress, _scanCancellation.Token));
+            ScanStatus = result.Added + result.Updated + result.Removed == 0
+                ? "Libreria aggiornata"
+                : $"+{result.Added:N0} nuovi · {result.Updated:N0} aggiornati · {result.Removed:N0} rimossi ({result.Elapsed:m\\:ss})";
+        }
+        catch (OperationCanceledException)
+        {
+            ScanStatus = "Scansione interrotta";
+        }
+        catch (Exception ex)
+        {
+            ScanStatus = "Errore nella scansione: " + ex.Message;
+        }
+        finally
+        {
+            IsScanning = false;
+            ScanPercent = 0;
+            UpdateCounts();
+            Refresh(keepGroup: true);
+        }
+    }
+
+    [RelayCommand]
+    private void CancelScan() => _scanCancellation?.Cancel();
+
+    public void OnSettingsChanged(bool foldersChanged)
+    {
+        _services.Player.Engine.Gapless = _services.Settings.Gapless;
+        _services.SaveSettings();
+        OnPropertyChanged(nameof(HasLibraryFolders));
+        if (foldersChanged) _ = ScanAsync();
+    }
+
+    private static Geometry? Icon(string key) =>
+        Application.Current?.TryGetResource(key, null, out var value) == true ? value as Geometry : null;
+}

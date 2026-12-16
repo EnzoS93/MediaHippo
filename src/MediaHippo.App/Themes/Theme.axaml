@@ -1,0 +1,236 @@
+<!--
+  Stile "Vetro scuro" di MediaHippo.
+  Tema scuro, pannelli semitrasparenti, accento arancio come le cuffie del logo.
+  Tutti i colori sono risorse qui sotto: per cambiare stile basta modificare questo file.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <Color x:Key="MhBackgroundColor">#191536</Color>
+      <Color x:Key="MhAccentColor">#FF9A4D</Color>
+      <Color x:Key="MhAccentLightColor">#FFB27A</Color>
+      <Color x:Key="MhGlowBlueColor">#1B4B72</Color>
+      <Color x:Key="MhGlowOrangeColor">#FF8A3D</Color>
+      <Color x:Key="MhGlowPurpleColor">#3A2A7A</Color>
+
+      <SolidColorBrush x:Key="MhBackground" Color="{StaticResource MhBackgroundColor}" />
+      <SolidColorBrush x:Key="MhAccent" Color="{StaticResource MhAccentColor}" />
+      <SolidColorBrush x:Key="MhAccentLight" Color="{StaticResource MhAccentLightColor}" />
+      <SolidColorBrush x:Key="MhText" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="MhTextSecondary" Color="#D1FFFFFF" />
+      <SolidColorBrush x:Key="MhTextMuted" Color="#99FFFFFF" />
+      <SolidColorBrush x:Key="MhPanel" Color="#0DFFFFFF" />
+      <SolidColorBrush x:Key="MhPanelStrong" Color="#0FFFFFFF" />
+      <SolidColorBrush x:Key="MhBar" Color="#590A081E" />
+      <SolidColorBrush x:Key="MhTitleBar" Color="#590A081E" />
+      <SolidColorBrush x:Key="MhDivider" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="MhFieldBackground" Color="#14FFFFFF" />
+      <SolidColorBrush x:Key="MhFieldBorder" Color="#1FFFFFFF" />
+      <SolidColorBrush x:Key="MhSelected" Color="#24FFFFFF" />
+      <SolidColorBrush x:Key="MhHover" Color="#12FFFFFF" />
+      <SolidColorBrush x:Key="MhPlayingRow" Color="#29FF9A4D" />
+      <SolidColorBrush x:Key="MhTrack" Color="#29FFFFFF" />
+      <LinearGradientBrush x:Key="MhAccentGradient" StartPoint="0%,0%" EndPoint="100%,0%">
+        <GradientStop Offset="0" Color="#FF7A3D" />
+        <GradientStop Offset="1" Color="#FFB27A" />
+      </LinearGradientBrush>
+
+      <!-- Accento usato dai controlli Fluent (slider, selezioni, focus). -->
+      <Color x:Key="SystemAccentColor">#FF9A4D</Color>
+      <Color x:Key="SystemAccentColorLight1">#FFB27A</Color>
+      <Color x:Key="SystemAccentColorLight2">#FFC9A3</Color>
+      <Color x:Key="SystemAccentColorDark1">#F0803A</Color>
+
+      <FontFamily x:Key="MhFont">fonts:Inter#Inter, $Default</FontFamily>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="{StaticResource MhFont}" />
+    <Setter Property="Foreground" Value="{StaticResource MhText}" />
+  </Style>
+
+  <!-- Testi -->
+  <Style Selector="TextBlock.h1">
+    <Setter Property="FontSize" Value="34" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LineHeight" Value="36" />
+  </Style>
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{StaticResource MhTextMuted}" />
+  </Style>
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{StaticResource MhTextMuted}" />
+  </Style>
+  <Style Selector="TextBlock.secondary">
+    <Setter Property="Foreground" Value="{StaticResource MhTextSecondary}" />
+  </Style>
+
+  <!-- Pulsanti icona trasparenti -->
+  <Style Selector="Button.icon">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Width" Value="44" />
+    <Setter Property="Height" Value="44" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="22" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{StaticResource MhTextSecondary}" />
+  </Style>
+  <Style Selector="Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource MhHover}" />
+    <Setter Property="Foreground" Value="{StaticResource MhText}" />
+  </Style>
+  <Style Selector="Button.icon.active">
+    <Setter Property="Foreground" Value="{StaticResource MhAccent}" />
+  </Style>
+  <Style Selector="Button.icon PathIcon">
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+  </Style>
+
+  <!-- Pulsante play principale: cerchio bianco con alone arancio -->
+  <Style Selector="Button.play">
+    <Setter Property="Width" Value="52" />
+    <Setter Property="Height" Value="52" />
+    <Setter Property="CornerRadius" Value="26" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="White" />
+    <Setter Property="Foreground" Value="#2A1F5C" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Effect" Value="drop-shadow(0 6 24 #73FF9A4D)" />
+  </Style>
+  <Style Selector="Button.play:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#FFF4EA" />
+    <Setter Property="Foreground" Value="#2A1F5C" />
+  </Style>
+
+  <!-- Pulsanti testuali -->
+  <Style Selector="Button.pill">
+    <Setter Property="Background" Value="{StaticResource MhFieldBackground}" />
+    <Setter Property="BorderBrush" Value="{StaticResource MhFieldBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="Foreground" Value="{StaticResource MhText}" />
+  </Style>
+  <Style Selector="Button.accent">
+    <Setter Property="Background" Value="{StaticResource MhAccent}" />
+    <Setter Property="Foreground" Value="#2A1F5C" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="16,8" />
+  </Style>
+  <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource MhAccentLight}" />
+    <Setter Property="Foreground" Value="#2A1F5C" />
+  </Style>
+
+  <!-- Barra di ricerca -->
+  <Style Selector="TextBox.search">
+    <Setter Property="Background" Value="{StaticResource MhFieldBackground}" />
+    <Setter Property="BorderBrush" Value="{StaticResource MhFieldBorder}" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Height" Value="30" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- Navigazione laterale -->
+  <Style Selector="ListBox.nav">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem">
+    <Setter Property="Height" Value="34" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="Margin" Value="0,1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Foreground" Value="{StaticResource MhTextSecondary}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource MhHover}" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource MhSelected}" />
+    <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:selected">
+    <Setter Property="Foreground" Value="{StaticResource MhText}" />
+  </Style>
+
+  <!-- Elenco gruppi (artisti, album…) -->
+  <Style Selector="ListBox.groups">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.groups ListBoxItem">
+    <Setter Property="Padding" Value="10,7" />
+    <Setter Property="CornerRadius" Value="8" />
+  </Style>
+  <Style Selector="ListBox.groups ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource MhSelected}" />
+  </Style>
+
+  <!-- Tabella brani -->
+  <Style Selector="DataGrid.tracks">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="RowBackground" Value="Transparent" />
+    <Setter Property="GridLinesVisibility" Value="None" />
+    <Setter Property="HeadersVisibility" Value="Column" />
+    <Setter Property="RowHeight" Value="34" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{StaticResource MhTextSecondary}" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="DataGrid.tracks DataGridColumnHeader">
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{StaticResource MhTextMuted}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Padding" Value="10,0" />
+  </Style>
+  <Style Selector="DataGrid.tracks DataGridRow">
+    <Setter Property="CornerRadius" Value="8" />
+  </Style>
+  <Style Selector="DataGrid.tracks DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
+    <Setter Property="Fill" Value="{StaticResource MhHover}" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="DataGrid.tracks DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
+    <Setter Property="Fill" Value="{StaticResource MhSelected}" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="DataGrid.tracks DataGridCell">
+    <Setter Property="Padding" Value="10,0" />
+  </Style>
+  <Style Selector="DataGrid.tracks DataGridCell:focus /template/ Grid#FocusVisual">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <!-- Slider sottili (avanzamento e volume) -->
+  <Style Selector="Slider.thin">
+    <Setter Property="Height" Value="20" />
+    <Setter Property="MinHeight" Value="20" />
+  </Style>
+
+  <!-- Etichette tipo "FLAC 24/96" -->
+  <Style Selector="Border.chip">
+    <Setter Property="Background" Value="#1FFFFFFF" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="8,3" />
+  </Style>
+  <Style Selector="Border.chip > TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+</Styles>

@@ -106,6 +106,14 @@ public sealed class PlaybackQueue
         return next is { } p ? _items[_order[p]] : null;
     }
 
+    /// <summary>Indici (in <see cref="Items"/>) dei prossimi brani, nell'ordine in cui verranno riprodotti.</summary>
+    public List<int> Upcoming(int max)
+    {
+        var list = new List<int>();
+        for (var p = _position + 1; p < _order.Count && list.Count < max; p++) list.Add(_order[p]);
+        return list;
+    }
+
     /// <summary>Passa al brano successivo. userRequested=true ignora la ripetizione del singolo brano.</summary>
     public Track? MoveNext(bool userRequested = true)
     {

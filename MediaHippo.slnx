@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/MediaHippo.App/MediaHippo.App.csproj" />
     <Project Path="src/MediaHippo.Core/MediaHippo.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">

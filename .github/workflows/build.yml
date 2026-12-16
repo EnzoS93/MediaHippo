@@ -1,0 +1,31 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test tests/MediaHippo.Core.Tests -c Release
+
+      - name: Pubblica versione portatile (Native AOT)
+        shell: pwsh
+        run: ./tools/publish-windows.ps1
+
+      - name: Carica MediaHippo portatile
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaHippo-portatile-win-x64
+          path: publish/MediaHippo
+          retention-days: 30
