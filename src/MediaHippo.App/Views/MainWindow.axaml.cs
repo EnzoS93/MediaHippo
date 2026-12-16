@@ -15,6 +15,16 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         KeyDown += OnWindowKeyDown;
+        DataContextChanged += (_, _) =>
+        {
+            if (DataContext is MainViewModel vm)
+                NowPlayingGrid.RowDefinitions[0].Height = new GridLength(Math.Clamp(vm.Services.Settings.NowPlayingHeight, 150, 540));
+        };
+        Closing += (_, _) =>
+        {
+            if (DataContext is MainViewModel vm)
+                vm.Services.Settings.NowPlayingHeight = NowPlayingGrid.RowDefinitions[0].ActualHeight;
+        };
         PropertyChanged += (_, e) =>
         {
             if (e.Property == WindowStateProperty) UpdateMaximizeIcon();

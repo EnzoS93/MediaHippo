@@ -17,6 +17,9 @@ public sealed class AppSettings
 
     public string? LastView { get; set; }
 
+    /// <summary>Altezza della sezione copertina nel pannello "In riproduzione".</summary>
+    public double NowPlayingHeight { get; set; } = 460;
+
     public static AppSettings Load(string path)
     {
         try

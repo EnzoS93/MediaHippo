@@ -20,7 +20,7 @@ public partial class App : Application
             _services = AppServices.Create();
             var main = new MainViewModel(_services);
             desktop.MainWindow = new MainWindow { DataContext = main };
-            desktop.ShutdownRequested += (_, _) =>
+            desktop.Exit += (_, _) =>
             {
                 main.SaveState();
                 _services.Dispose();

@@ -269,6 +269,24 @@
     <Setter Property="Background" Value="{StaticResource MhSelected}" />
   </Style>
 
+  <!-- Divisore trascinabile: linea sottile, area di presa più alta -->
+  <Style Selector="GridSplitter.divider">
+    <Setter Property="Height" Value="7" />
+    <Setter Property="MinHeight" Value="7" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Cursor" Value="SizeNorthSouth" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}">
+          <Border Height="1" VerticalAlignment="Center" Background="{StaticResource MhDivider}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="GridSplitter.divider:pointerover">
+    <Setter Property="Background" Value="#14FF9A4D" />
+  </Style>
+
   <!-- Pulsanti della finestra (riduci, ingrandisci, chiudi) -->
   <Style Selector="Button.caption">
     <Setter Property="Width" Value="46" />
