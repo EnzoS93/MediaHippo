@@ -1,0 +1,42 @@
+namespace MediaHippo.Core.Library;
+
+/// <summary>Un brano della libreria. Tenuto in memoria per tutta la libreria.</summary>
+public sealed class Track
+{
+    public long Id { get; set; }
+
+    /// <summary>Percorso in forma portatile (vedi PortablePaths).</summary>
+    public string Path { get; set; } = "";
+
+    public long FileSize { get; set; }
+    public long ModifiedTicks { get; set; }
+
+    public string Title { get; set; } = "";
+    public string Artist { get; set; } = "";
+    public string AlbumArtist { get; set; } = "";
+    public string Album { get; set; } = "";
+    public string Genre { get; set; } = "";
+    public int Year { get; set; }
+    public int TrackNumber { get; set; }
+    public int DiscNumber { get; set; }
+    public int DurationMs { get; set; }
+    public int Bitrate { get; set; }
+    public int SampleRate { get; set; }
+    public string Codec { get; set; } = "";
+
+    /// <summary>Valutazione 0–5 stelle.</summary>
+    public int Rating { get; set; }
+    public int PlayCount { get; set; }
+    public long LastPlayedTicks { get; set; }
+    public long AddedTicks { get; set; }
+    public bool HasEmbeddedCover { get; set; }
+
+    /// <summary>Artista dell'album se presente, altrimenti artista del brano.</summary>
+    public string DisplayAlbumArtist => string.IsNullOrEmpty(AlbumArtist) ? Artist : AlbumArtist;
+
+    public TimeSpan Duration => TimeSpan.FromMilliseconds(DurationMs);
+
+    public string DurationText => Duration.TotalHours >= 1
+        ? Duration.ToString(@"h\:mm\:ss")
+        : Duration.ToString(@"m\:ss");
+}

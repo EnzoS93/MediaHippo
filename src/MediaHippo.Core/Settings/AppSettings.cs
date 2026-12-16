@@ -1,0 +1,53 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace MediaHippo.Core.Settings;
+
+public sealed class AppSettings
+{
+    /// <summary>Cartelle musicali, salvate in forma portatile (vedi PortablePaths).</summary>
+    public List<string> LibraryFolders { get; set; } = [];
+
+    /// <summary>Quanti file leggere in parallelo durante la scansione. 2–4 è ideale per una SD.</summary>
+    public int ScanThreads { get; set; } = 3;
+
+    public double Volume { get; set; } = 0.8;
+
+    public bool Gapless { get; set; } = true;
+
+    public string? LastView { get; set; }
+
+    public static AppSettings Load(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                using var stream = File.OpenRead(path);
+                return JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.AppSettings) ?? new AppSettings();
+            }
+        }
+        catch (JsonException)
+        {
+            // File danneggiato: si riparte dalle impostazioni predefinite.
+        }
+        return new AppSettings();
+    }
+
+    /// <summary>Salva in modo sicuro: scrive un file temporaneo e poi lo sostituisce.</summary>
+    public void Save(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temp = path + ".tmp";
+        using (var stream = File.Create(temp))
+        {
+            JsonSerializer.Serialize(stream, this, SettingsJsonContext.Default.AppSettings);
+            stream.Flush(flushToDisk: true);
+        }
+        File.Move(temp, path, overwrite: true);
+    }
+}
+
+[JsonSourceGenerationOptions(WriteIndented = true)]
+[JsonSerializable(typeof(AppSettings))]
+internal partial class SettingsJsonContext : JsonSerializerContext;

@@ -1,0 +1,268 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using static MediaHippo.Core.Audio.BassNative;
+
+namespace MediaHippo.Core.Audio;
+
+/// <summary>
+/// Motore audio basato su BASS. Ogni brano è un canale di decodifica dentro un mixer:
+/// quando il brano finisce, il successivo viene aggiunto al mixer nello stesso istante
+/// (sincronizzazione "mixtime"), così il passaggio è gapless.
+/// </summary>
+public sealed unsafe class BassAudioEngine : IAudioEngine
+{
+    private static BassAudioEngine? _instance;
+
+    private readonly Lock _gate = new();
+    private int _mixer;
+    private int _mixerFreq;
+    private int _mixerChans;
+    private int _current;
+    private double _volume = 0.8;
+
+    public BassAudioEngine(string appDirectory)
+    {
+        try
+        {
+            NativeLibrary.SetDllImportResolver(typeof(BassAudioEngine).Assembly, (name, _, _) =>
+            {
+                foreach (var candidate in CandidateFiles(appDirectory, name))
+                    if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out var handle))
+                        return handle;
+                return 0;
+            });
+        }
+        catch (InvalidOperationException)
+        {
+            // Resolver già impostato: succede solo se si creano più motori nello stesso processo.
+        }
+
+        try
+        {
+            if (!Init(-1, 48000, 0, 0, 0) && ErrorGetCode() != BASS_ERROR_ALREADY)
+            {
+                UnavailableReason = $"Impossibile aprire il dispositivo audio (errore BASS {ErrorGetCode()}).";
+                return;
+            }
+            LoadPlugins(appDirectory);
+            IsAvailable = true;
+            _instance = this;
+        }
+        catch (DllNotFoundException)
+        {
+            UnavailableReason = "Librerie audio BASS non trovate. Esegui tools/get-bass.ps1 e copia le DLL accanto a MediaHippo.exe.";
+        }
+        catch (EntryPointNotFoundException)
+        {
+            UnavailableReason = "Versione delle librerie BASS non compatibile.";
+        }
+    }
+
+    public bool IsAvailable { get; }
+    public string? UnavailableReason { get; }
+    public bool Gapless { get; set; } = true;
+    public Func<string?>? NextTrackProvider { get; set; }
+
+    public event Action<string?>? AdvancedToNext;
+    public event Action<string, string>? PlaybackFailed;
+    public event Action? SourceEndedWithoutGapless;
+
+    public PlaybackState State
+    {
+        get
+        {
+            if (!IsAvailable || _mixer == 0 || _current == 0) return PlaybackState.Stopped;
+            return ChannelIsActive(_mixer) switch
+            {
+                BASS_ACTIVE_PAUSED => PlaybackState.Paused,
+                BASS_ACTIVE_STOPPED => PlaybackState.Stopped,
+                _ => PlaybackState.Playing,
+            };
+        }
+    }
+
+    public TimeSpan Position
+    {
+        get
+        {
+            var source = _current;
+            if (source == 0) return TimeSpan.Zero;
+            var bytes = MixerChannelGetPosition(source, BASS_POS_BYTE);
+            return bytes < 0 ? TimeSpan.Zero : TimeSpan.FromSeconds(ChannelBytes2Seconds(source, bytes));
+        }
+    }
+
+    public TimeSpan Duration
+    {
+        get
+        {
+            var source = _current;
+            if (source == 0) return TimeSpan.Zero;
+            var bytes = ChannelGetLength(source, BASS_POS_BYTE);
+            return bytes < 0 ? TimeSpan.Zero : TimeSpan.FromSeconds(ChannelBytes2Seconds(source, bytes));
+        }
+    }
+
+    public double Volume
+    {
+        get => _volume;
+        set
+        {
+            _volume = Math.Clamp(value, 0, 1);
+            if (_mixer != 0) ChannelSetAttribute(_mixer, BASS_ATTRIB_VOL, (float)_volume);
+        }
+    }
+
+    public bool Play(string absolutePath)
+    {
+        if (!IsAvailable) return false;
+        lock (_gate)
+        {
+            var source = OpenSource(absolutePath);
+            if (source == 0) return false;
+
+            ChannelGetInfo(source, out var info);
+            EnsureMixer(info.Freq, info.Chans);
+
+            ChannelStop(_mixer);
+            if (_current != 0)
+            {
+                MixerChannelRemove(_current);
+                StreamFree(_current);
+            }
+
+            AttachSource(source);
+            MixerChannelSetPosition(source, 0, BASS_POS_BYTE | BASS_POS_MIXER_RESET);
+            ChannelPlay(_mixer, restart: true);
+            return true;
+        }
+    }
+
+    public void Pause()
+    {
+        if (_mixer != 0) ChannelPause(_mixer);
+    }
+
+    public void Resume()
+    {
+        if (_mixer != 0) ChannelPlay(_mixer, restart: false);
+    }
+
+    public void Stop()
+    {
+        lock (_gate)
+        {
+            if (_mixer != 0) ChannelStop(_mixer);
+            if (_current != 0)
+            {
+                MixerChannelRemove(_current);
+                StreamFree(_current);
+                _current = 0;
+            }
+        }
+    }
+
+    public void Seek(TimeSpan position)
+    {
+        var source = _current;
+        if (source == 0) return;
+        var bytes = ChannelSeconds2Bytes(source, Math.Max(0, position.TotalSeconds));
+        MixerChannelSetPosition(source, bytes, BASS_POS_BYTE | BASS_POS_MIXER_RESET);
+    }
+
+    private int OpenSource(string absolutePath)
+    {
+        var source = StreamCreateFile(false, absolutePath, 0, 0,
+            BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT | BASS_ASYNCFILE | BASS_UNICODE);
+        if (source == 0)
+            PlaybackFailed?.Invoke(absolutePath, $"Impossibile aprire il file (errore BASS {ErrorGetCode()}).");
+        return source;
+    }
+
+    private void EnsureMixer(int freq, int chans)
+    {
+        if (freq <= 0) freq = 44100;
+        if (chans <= 0) chans = 2;
+        if (_mixer != 0 && freq == _mixerFreq && chans == _mixerChans) return;
+        if (_mixer != 0) StreamFree(_mixer);
+        _mixer = MixerStreamCreate(freq, chans, BASS_SAMPLE_FLOAT | BASS_MIXER_NONSTOP);
+        _mixerFreq = freq;
+        _mixerChans = chans;
+        ChannelSetAttribute(_mixer, BASS_ATTRIB_VOL, (float)_volume);
+    }
+
+    private void AttachSource(int source)
+    {
+        MixerStreamAddChannel(_mixer, source, BASS_MIXER_CHAN_BUFFER | BASS_MIXER_CHAN_NORAMPIN | BASS_STREAM_AUTOFREE);
+        ChannelSetSync(source, BASS_SYNC_END | BASS_SYNC_MIXTIME, 0, &OnSourceEnded, 0);
+        _current = source;
+    }
+
+    /// <summary>Gira sul thread del mixer: aggancia subito il brano successivo.</summary>
+    private void HandleSourceEnded(int endedSource)
+    {
+        string? nextPath = null;
+        lock (_gate)
+        {
+            if (endedSource != _current) return;
+            _current = 0;
+            if (Gapless)
+            {
+                nextPath = NextTrackProvider?.Invoke();
+                var next = nextPath is null ? 0 : OpenSource(nextPath);
+                if (next != 0) AttachSource(next);
+                else nextPath = null;
+            }
+        }
+        // Con gapless il brano è già agganciato; senza gapless (o a fine coda) è il player a decidere.
+        if (Gapless) AdvancedToNext?.Invoke(nextPath);
+        else SourceEndedWithoutGapless?.Invoke();
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static void OnSourceEnded(int handle, int channel, int data, nint user)
+    {
+        try
+        {
+            _instance?.HandleSourceEnded(channel);
+        }
+        catch
+        {
+            // Nessuna eccezione deve tornare nel codice nativo.
+        }
+    }
+
+    private static void LoadPlugins(string appDirectory)
+    {
+        var folders = new[] { appDirectory, Path.Combine(appDirectory, "native") };
+        foreach (var folder in folders.Where(Directory.Exists))
+        {
+            foreach (var file in Directory.EnumerateFiles(folder, OperatingSystem.IsWindows() ? "bass*.dll" : "libbass*.so"))
+            {
+                var name = Path.GetFileNameWithoutExtension(file).ToLowerInvariant();
+                if (name is "bass" or "bassmix" or "libbass" or "libbassmix") continue;
+                PluginLoad(file, BASS_UNICODE);
+            }
+        }
+    }
+
+    private static IEnumerable<string> CandidateFiles(string appDirectory, string name)
+    {
+        var fileName = OperatingSystem.IsWindows() ? name + ".dll" : "lib" + name + ".so";
+        yield return Path.Combine(appDirectory, fileName);
+        yield return Path.Combine(appDirectory, "native", fileName);
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (!IsAvailable) return;
+            Stop();
+            if (_mixer != 0) StreamFree(_mixer);
+            _mixer = 0;
+            Free();
+            if (_instance == this) _instance = null;
+        }
+    }
+}

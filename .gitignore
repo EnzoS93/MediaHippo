@@ -1,0 +1,9 @@
+bin/
+obj/
+publish/
+*.user
+.vs/
+.idea/
+# Dati locali dell'app e librerie BASS scaricate
+Data/
+native/
