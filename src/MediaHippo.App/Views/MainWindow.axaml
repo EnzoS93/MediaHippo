@@ -8,45 +8,21 @@
         Icon="avares://MediaHippo/Assets/mediahippo.ico"
         Width="1280" Height="800" MinWidth="960" MinHeight="600"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource MhBackground}"
+        Background="{DynamicResource MhBackground}"
         WindowDecorations="BorderOnly">
 
   <Panel>
     <!-- Sfondo: aloni sfocati di colore -->
     <Panel IsHitTestVisible="False" ClipToBounds="True">
-      <Ellipse Width="1100" Height="1100" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-460,-360,0">
-        <Ellipse.Fill>
-          <RadialGradientBrush>
-            <GradientStop Offset="0" Color="#E61B4B72" />
-            <GradientStop Offset="0.55" Color="#661B4B72" />
-            <GradientStop Offset="1" Color="#001B4B72" />
-          </RadialGradientBrush>
-        </Ellipse.Fill>
-      </Ellipse>
-      <Ellipse x:Name="AccentGlow" Width="900" Height="900" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,200,-40,0">
-        <Ellipse.Fill>
-          <RadialGradientBrush>
-            <GradientStop Offset="0" Color="#59FF8A3D" />
-            <GradientStop Offset="0.5" Color="#22FF8A3D" />
-            <GradientStop Offset="1" Color="#00FF8A3D" />
-          </RadialGradientBrush>
-        </Ellipse.Fill>
-      </Ellipse>
-      <Ellipse Width="1000" Height="1000" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-380,0,0,-480">
-        <Ellipse.Fill>
-          <RadialGradientBrush>
-            <GradientStop Offset="0" Color="#E63A2A7A" />
-            <GradientStop Offset="0.55" Color="#663A2A7A" />
-            <GradientStop Offset="1" Color="#003A2A7A" />
-          </RadialGradientBrush>
-        </Ellipse.Fill>
-      </Ellipse>
+      <Ellipse Width="1100" Height="1100" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-460,-360,0" Fill="{DynamicResource MhGlowBlue}" />
+      <Ellipse x:Name="AccentGlow" Width="900" Height="900" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,200,-40,0" Fill="{DynamicResource MhGlowOrange}" />
+      <Ellipse Width="1000" Height="1000" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-380,0,0,-480" Fill="{DynamicResource MhGlowPurple}" />
     </Panel>
 
     <DockPanel>
       <!-- Barra del titolo con ricerca -->
-      <Border DockPanel.Dock="Top" Height="44" Background="{StaticResource MhTitleBar}" x:Name="TitleBar"
-              BorderBrush="{StaticResource MhDivider}" BorderThickness="0,0,0,1"
+      <Border DockPanel.Dock="Top" Height="44" Background="{DynamicResource MhTitleBar}" x:Name="TitleBar"
+              BorderBrush="{DynamicResource MhDivider}" BorderThickness="0,0,0,1"
               PointerPressed="OnTitleBarPointerPressed" DoubleTapped="OnTitleBarDoubleTapped">
         <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Margin="16,0,0,0" VerticalAlignment="Stretch">
           <Image Source="avares://MediaHippo/Assets/mediahippo-logo.png" Width="24" Height="24" VerticalAlignment="Center" />
@@ -54,12 +30,12 @@
           <TextBox Grid.Column="2" x:Name="SearchBox" Classes="search" Width="360" Margin="40,0,0,0" VerticalAlignment="Center"
                    Text="{Binding SearchText}" PlaceholderText="Cerca brani, artisti, album…">
             <TextBox.InnerLeftContent>
-              <v:StrokeIcon Data="{StaticResource IconSearch}" Width="15" Height="15" Margin="10,0,0,0" Foreground="{StaticResource MhTextMuted}" />
+              <v:StrokeIcon Data="{StaticResource IconSearch}" Width="15" Height="15" Margin="10,0,0,0" Foreground="{DynamicResource MhTextMuted}" />
             </TextBox.InnerLeftContent>
           </TextBox>
           <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <ProgressBar Width="120" Height="4" MinHeight="4" Value="{Binding ScanPercent}" IsVisible="{Binding IsScanning}"
-                         Foreground="{StaticResource MhAccentGradient}" Background="{StaticResource MhTrack}" />
+                         Foreground="{DynamicResource MhAccentGradient}" Background="{DynamicResource MhTrack}" />
             <TextBlock Text="{Binding ScanStatus}" FontSize="12" Classes="muted" VerticalAlignment="Center" />
             <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="Interrompi scansione"
                     Command="{Binding CancelScanCommand}" IsVisible="{Binding IsScanning}">
@@ -95,13 +71,13 @@
       </Border>
 
       <!-- Barra di trasporto -->
-      <Border DockPanel.Dock="Bottom" Height="112" Background="{StaticResource MhBar}"
-              BorderBrush="#1AFFFFFF" BorderThickness="0,1,0,0" Padding="20,14">
+      <Border DockPanel.Dock="Bottom" Height="112" Background="{DynamicResource MhBar}"
+              BorderBrush="{DynamicResource MhHairline}" BorderThickness="0,1,0,0" Padding="20,14">
         <Grid ColumnDefinitions="280,*,280" DataContext="{Binding Player}" x:DataType="vm:PlayerViewModel">
           <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-            <Border Width="52" Height="52" CornerRadius="10" ClipToBounds="True" Background="#1B4B72">
+            <Border Width="52" Height="52" CornerRadius="10" ClipToBounds="True" Background="{DynamicResource MhCoverPlaceholder}">
               <Panel>
-                <v:StrokeIcon Data="{StaticResource IconMusic}" Width="22" Height="22" Foreground="#66FFFFFF" IsVisible="{Binding !HasCover}" />
+                <v:StrokeIcon Data="{StaticResource IconMusic}" Width="22" Height="22" Foreground="{DynamicResource MhIconFaint}" IsVisible="{Binding !HasCover}" />
                 <Image Source="{Binding Cover}" Stretch="UniformToFill" />
               </Panel>
             </Border>
@@ -158,22 +134,22 @@
           </StackPanel>
 
           <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="10">
-            <v:StrokeIcon Data="{StaticResource IconVolume}" Foreground="{StaticResource MhTextSecondary}" VerticalAlignment="Center" />
+            <v:StrokeIcon Data="{StaticResource IconVolume}" Foreground="{DynamicResource MhTextSecondary}" VerticalAlignment="Center" />
             <Slider Classes="thin" Width="110" Minimum="0" Maximum="100" Value="{Binding Volume}" VerticalAlignment="Center" />
           </StackPanel>
         </Grid>
       </Border>
 
       <!-- Barra laterale -->
-      <Border DockPanel.Dock="Left" Width="220" Background="{StaticResource MhPanel}"
-              BorderBrush="{StaticResource MhDivider}" BorderThickness="0,0,1,0" Padding="10,16">
+      <Border DockPanel.Dock="Left" Width="220" Background="{DynamicResource MhPanel}"
+              BorderBrush="{DynamicResource MhDivider}" BorderThickness="0,0,1,0" Padding="10,16">
         <DockPanel>
-          <Border DockPanel.Dock="Bottom" CornerRadius="12" Background="#0FFFFFFF" Padding="10" Margin="0,12,0,0">
+          <Border DockPanel.Dock="Bottom" CornerRadius="12" Background="{DynamicResource MhPanelStrong}" Padding="10" Margin="0,12,0,0">
             <StackPanel Spacing="2">
               <TextBlock Text="{Binding DriveName}" FontSize="12" FontWeight="SemiBold" Classes="secondary" />
               <TextBlock Text="{Binding DriveDetails}" FontSize="12" Classes="muted" />
               <ProgressBar Height="4" MinHeight="4" Margin="0,8,0,0" Value="{Binding DriveUsedPercent}"
-                           Foreground="{StaticResource MhAccent}" Background="#29FFFFFF" CornerRadius="2" />
+                           Foreground="{DynamicResource MhAccent}" Background="{DynamicResource MhTrack}" CornerRadius="2" />
             </StackPanel>
           </Border>
           <ScrollViewer>
@@ -230,8 +206,8 @@
       </Border>
 
       <!-- Pannello "In riproduzione" -->
-      <Border DockPanel.Dock="Right" Width="300" Background="{StaticResource MhPanelStrong}"
-              BorderBrush="{StaticResource MhDivider}" BorderThickness="1,0,0,0">
+      <Border DockPanel.Dock="Right" Width="300" Background="{DynamicResource MhPanelStrong}"
+              BorderBrush="{DynamicResource MhDivider}" BorderThickness="1,0,0,0">
         <Grid x:Name="NowPlayingGrid" DataContext="{Binding Player}" x:DataType="vm:PlayerViewModel">
           <Grid.RowDefinitions>
             <RowDefinition Height="460" MinHeight="150" MaxHeight="540" />
@@ -243,7 +219,7 @@
           <Grid RowDefinitions="Auto,*,Auto" Margin="24,22,24,16">
             <TextBlock Text="In riproduzione" Classes="section" />
             <Viewbox Grid.Row="1" Stretch="Uniform" StretchDirection="DownOnly" Margin="0,14" HorizontalAlignment="Left" VerticalAlignment="Top">
-              <Border Width="252" Height="252" CornerRadius="18" ClipToBounds="True" Background="#1B4B72"
+              <Border Width="252" Height="252" CornerRadius="18" ClipToBounds="True" Background="{DynamicResource MhCoverPlaceholder}"
                       BoxShadow="0 20 50 0 #73000000">
                 <Panel>
                   <Image Source="avares://MediaHippo/Assets/mediahippo-logo.png" Width="120" Height="120" Opacity="0.35" IsVisible="{Binding !HasCover}" />
@@ -257,7 +233,7 @@
               <Border Classes="chip" HorizontalAlignment="Left" Margin="0,10,0,0" IsVisible="{Binding FormatInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <TextBlock Text="{Binding FormatInfo}" />
               </Border>
-              <TextBlock Text="{Binding LastError}" FontSize="12" Foreground="{StaticResource MhAccentLight}" TextWrapping="Wrap" Margin="0,10,0,0"
+              <TextBlock Text="{Binding LastError}" FontSize="12" Foreground="{DynamicResource MhAccentLight}" TextWrapping="Wrap" Margin="0,10,0,0"
                          IsVisible="{Binding LastError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
           </Grid>
@@ -338,7 +314,7 @@
                     <Panel Margin="10,0,0,0">
                       <TextBlock Text="{Binding Number}" Opacity="0.7" VerticalAlignment="Center" IsVisible="{Binding !IsPlaying}" />
                       <v:StrokeIcon Data="{StaticResource IconEqualizer}" Width="14" Height="14" HorizontalAlignment="Left"
-                                    Foreground="{StaticResource MhAccent}" IsVisible="{Binding IsPlaying}" />
+                                    Foreground="{DynamicResource MhAccent}" IsVisible="{Binding IsPlaying}" />
                     </Panel>
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
@@ -348,7 +324,7 @@
                   <DataTemplate x:DataType="vm:TrackRow">
                     <TextBlock Text="{Binding Title}" Margin="10,0" VerticalAlignment="Center" FontWeight="Medium"
                                TextTrimming="CharacterEllipsis"
-                               Foreground="{Binding IsPlaying, Converter={x:Static v:Converters.PlayingTitleBrush}}" />
+                               Classes.playing="{Binding IsPlaying}" />
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
@@ -359,8 +335,8 @@
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate x:DataType="vm:TrackRow">
                     <StackPanel Orientation="Horizontal" Margin="10,0" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Stars}" FontSize="12" Foreground="{StaticResource MhAccentLight}" LetterSpacing="1" />
-                      <TextBlock Text="{Binding EmptyStars}" FontSize="12" Foreground="#29FFFFFF" LetterSpacing="1" />
+                      <TextBlock Text="{Binding Stars}" FontSize="12" Foreground="{DynamicResource MhAccentLight}" LetterSpacing="1" />
+                      <TextBlock Text="{Binding EmptyStars}" FontSize="12" Foreground="{DynamicResource MhEmptyStars}" LetterSpacing="1" />
                     </StackPanel>
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>

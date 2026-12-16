@@ -12,13 +12,13 @@
         TransparencyLevelHint="Transparent"
         Background="Transparent">
 
-  <Border CornerRadius="14" Background="{StaticResource MhBar}" BorderBrush="#26FFFFFF" BorderThickness="1"
+  <Border CornerRadius="14" Background="{DynamicResource MhBar}" BorderBrush="{DynamicResource MhMiniBorder}" BorderThickness="1"
           ClipToBounds="True" PointerPressed="OnPointerPressed">
     <Grid RowDefinitions="*,Auto">
       <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,12,10,8">
-        <Border Width="60" Height="60" CornerRadius="9" ClipToBounds="True" Background="#1B4B72">
+        <Border Width="60" Height="60" CornerRadius="9" ClipToBounds="True" Background="{DynamicResource MhCoverPlaceholder}">
           <Panel>
-            <v:StrokeIcon Data="{StaticResource IconMusic}" Width="22" Height="22" Foreground="#66FFFFFF" IsVisible="{Binding !HasCover}" />
+            <v:StrokeIcon Data="{StaticResource IconMusic}" Width="22" Height="22" Foreground="{DynamicResource MhIconFaint}" IsVisible="{Binding !HasCover}" />
             <Image Source="{Binding Cover}" Stretch="UniformToFill" />
           </Panel>
         </Border>

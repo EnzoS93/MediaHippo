@@ -20,6 +20,9 @@ public sealed class AppSettings
 
     public string? LastView { get; set; }
 
+    /// <summary>Tema dell'interfaccia: "Dark" (Vetro scuro), "Light" (Vetro chiaro) o "System" (come Windows).</summary>
+    public string Theme { get; set; } = "Dark";
+
     /// <summary>Altezza della sezione copertina nel pannello "In riproduzione".</summary>
     public double NowPlayingHeight { get; set; } = 460;
 

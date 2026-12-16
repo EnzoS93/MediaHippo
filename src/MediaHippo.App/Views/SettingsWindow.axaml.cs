@@ -22,6 +22,7 @@ public partial class SettingsWindow : Window
         ThreadsBox.Value = services.Settings.ScanThreads;
         GaplessBox.IsChecked = services.Settings.Gapless;
         WatchBox.IsChecked = services.Settings.WatchFolders;
+        ThemeBox.SelectedIndex = services.Settings.Theme switch { "Light" => 1, "System" => 2, _ => 0 };
         RefreshFolders();
     }
 
@@ -122,6 +123,15 @@ public partial class SettingsWindow : Window
             .ToList();
         _services.Database.DeleteTracks(ids);
         _services.Library.Remove(ids);
+    }
+
+    /// <summary>Il tema si vede subito, mentre la finestra è ancora aperta.</summary>
+    private void OnThemeChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_services is null || ThemeBox.SelectedItem is not ComboBoxItem { Tag: string theme }) return;
+        _services.Settings.Theme = theme;
+        App.ApplyTheme(theme);
+        Changed = true;
     }
 
     private void OnCloseClick(object? sender, RoutedEventArgs e)

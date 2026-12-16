@@ -2,21 +2,22 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="MediaHippo.App.Views.SettingsWindow"
         Title="Impostazioni"
-        Width="560" Height="720" CanResize="False"
+        Width="560" Height="780" CanResize="False"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource MhBackground}">
+        Background="{DynamicResource MhBackground}">
   <DockPanel Margin="24">
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
       <Button Classes="accent" Content="Fatto" IsDefault="True" Click="OnCloseClick" />
     </StackPanel>
-    <StackPanel Spacing="18">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Spacing="18" Margin="0,0,8,0">
       <TextBlock Text="Impostazioni" Classes="h1" FontSize="26" />
 
       <StackPanel Spacing="8">
         <TextBlock Text="Cartelle musicali" Classes="section" />
         <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
                    Text="Le cartelle sulla stessa unità di MediaHippo vengono salvate senza lettera di unità, così funzionano anche se Windows assegna alla scheda una lettera diversa." />
-        <ListBox x:Name="FolderList" Classes="groups" Height="150" Background="#0DFFFFFF" CornerRadius="10" />
+        <ListBox x:Name="FolderList" Classes="groups" Height="150" Background="{DynamicResource MhListBackground}" CornerRadius="10" />
         <StackPanel Orientation="Horizontal" Spacing="8">
           <Button Classes="pill" Content="Aggiungi cartella…" Click="OnAddFolderClick" />
           <Button Classes="pill" Content="Rimuovi" Click="OnRemoveFolderClick" />
@@ -34,6 +35,18 @@
       </StackPanel>
 
       <StackPanel Spacing="8">
+        <TextBlock Text="Aspetto" Classes="section" />
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <TextBlock Text="Tema" VerticalAlignment="Center" />
+          <ComboBox x:Name="ThemeBox" Width="200" SelectionChanged="OnThemeChanged">
+            <ComboBoxItem Content="Vetro scuro" Tag="Dark" />
+            <ComboBoxItem Content="Vetro chiaro" Tag="Light" />
+            <ComboBoxItem Content="Come Windows" Tag="System" />
+          </ComboBox>
+        </StackPanel>
+      </StackPanel>
+
+      <StackPanel Spacing="8">
         <TextBlock Text="Riproduzione" Classes="section" />
         <CheckBox x:Name="GaplessBox" Content="Gapless: nessuna pausa tra un brano e l'altro" />
         <CheckBox x:Name="WatchBox" Content="Aggiorna la libreria da sola quando cambiano i file nelle cartelle" />
@@ -48,8 +61,9 @@
           <Button x:Name="MmImportButton" Classes="pill" Content="Scegli database e importa…" Click="OnImportMediaMonkeyClick" />
           <ProgressBar x:Name="MmProgress" IsIndeterminate="True" Width="80" IsVisible="False" VerticalAlignment="Center" />
         </StackPanel>
-        <TextBlock x:Name="MmResult" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource MhAccentLight}" />
+        <TextBlock x:Name="MmResult" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MhAccentLight}" />
       </StackPanel>
     </StackPanel>
+    </ScrollViewer>
   </DockPanel>
 </Window>

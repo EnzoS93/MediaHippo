@@ -1,40 +1,125 @@
 <!--
-  Stile "Vetro scuro" di MediaHippo.
-  Tema scuro, pannelli semitrasparenti, accento arancio come le cuffie del logo.
+  Stile "Vetro" di MediaHippo, in versione scura e chiara.
+  Pannelli semitrasparenti, accento arancio come le cuffie del logo.
   Tutti i colori sono risorse qui sotto: per cambiare stile basta modificare questo file.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>
     <ResourceDictionary>
-      <Color x:Key="MhBackgroundColor">#191536</Color>
-      <Color x:Key="MhAccentColor">#FF9A4D</Color>
-      <Color x:Key="MhAccentLightColor">#FFB27A</Color>
-      <Color x:Key="MhGlowBlueColor">#1B4B72</Color>
-      <Color x:Key="MhGlowOrangeColor">#FF8A3D</Color>
-      <Color x:Key="MhGlowPurpleColor">#3A2A7A</Color>
-
-      <SolidColorBrush x:Key="MhBackground" Color="{StaticResource MhBackgroundColor}" />
-      <SolidColorBrush x:Key="MhAccent" Color="{StaticResource MhAccentColor}" />
-      <SolidColorBrush x:Key="MhAccentLight" Color="{StaticResource MhAccentLightColor}" />
-      <SolidColorBrush x:Key="MhText" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="MhTextSecondary" Color="#D1FFFFFF" />
-      <SolidColorBrush x:Key="MhTextMuted" Color="#99FFFFFF" />
-      <SolidColorBrush x:Key="MhPanel" Color="#0DFFFFFF" />
-      <SolidColorBrush x:Key="MhPanelStrong" Color="#0FFFFFFF" />
-      <SolidColorBrush x:Key="MhBar" Color="#590A081E" />
-      <SolidColorBrush x:Key="MhTitleBar" Color="#590A081E" />
-      <SolidColorBrush x:Key="MhDivider" Color="#14FFFFFF" />
-      <SolidColorBrush x:Key="MhFieldBackground" Color="#14FFFFFF" />
-      <SolidColorBrush x:Key="MhFieldBorder" Color="#1FFFFFFF" />
-      <SolidColorBrush x:Key="MhSelected" Color="#24FFFFFF" />
-      <SolidColorBrush x:Key="MhHover" Color="#12FFFFFF" />
-      <SolidColorBrush x:Key="MhPlayingRow" Color="#29FF9A4D" />
-      <SolidColorBrush x:Key="MhTrack" Color="#29FFFFFF" />
-      <LinearGradientBrush x:Key="MhAccentGradient" StartPoint="0%,0%" EndPoint="100%,0%">
-        <GradientStop Offset="0" Color="#FF7A3D" />
-        <GradientStop Offset="1" Color="#FFB27A" />
-      </LinearGradientBrush>
+      <!-- Due palette: "Vetro scuro" e "Vetro chiaro". Si sceglie nelle Impostazioni. -->
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="MhBackground" Color="#191536" />
+          <SolidColorBrush x:Key="MhAccent" Color="#FF9A4D" />
+          <SolidColorBrush x:Key="MhAccentLight" Color="#FFB27A" />
+          <SolidColorBrush x:Key="MhText" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MhTextSecondary" Color="#D1FFFFFF" />
+          <SolidColorBrush x:Key="MhTextMuted" Color="#99FFFFFF" />
+          <SolidColorBrush x:Key="MhPanel" Color="#0DFFFFFF" />
+          <SolidColorBrush x:Key="MhPanelStrong" Color="#0FFFFFFF" />
+          <SolidColorBrush x:Key="MhBar" Color="#590A081E" />
+          <SolidColorBrush x:Key="MhTitleBar" Color="#590A081E" />
+          <SolidColorBrush x:Key="MhDivider" Color="#14FFFFFF" />
+          <SolidColorBrush x:Key="MhFieldBackground" Color="#14FFFFFF" />
+          <SolidColorBrush x:Key="MhFieldBorder" Color="#1FFFFFFF" />
+          <SolidColorBrush x:Key="MhSelected" Color="#24FFFFFF" />
+          <SolidColorBrush x:Key="MhHover" Color="#12FFFFFF" />
+          <SolidColorBrush x:Key="MhPlayingRow" Color="#29FF9A4D" />
+          <SolidColorBrush x:Key="MhTrack" Color="#29FFFFFF" />
+          <SolidColorBrush x:Key="MhHairline" Color="#1AFFFFFF" />
+          <SolidColorBrush x:Key="MhChip" Color="#1FFFFFFF" />
+          <SolidColorBrush x:Key="MhCoverPlaceholder" Color="#1B4B72" />
+          <SolidColorBrush x:Key="MhIconFaint" Color="#66FFFFFF" />
+          <SolidColorBrush x:Key="MhStarOff" Color="#33FFFFFF" />
+          <SolidColorBrush x:Key="MhStarDisabled" Color="#1AFFFFFF" />
+          <SolidColorBrush x:Key="MhEmptyStars" Color="#29FFFFFF" />
+          <SolidColorBrush x:Key="MhPlayBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MhPlayForeground" Color="#2A1F5C" />
+          <SolidColorBrush x:Key="MhPlayHover" Color="#FFF4EA" />
+          <SolidColorBrush x:Key="MhOnAccent" Color="#2A1F5C" />
+          <SolidColorBrush x:Key="MhSplitterHover" Color="#14FF9A4D" />
+          <SolidColorBrush x:Key="MhCaptionHover" Color="#1AFFFFFF" />
+          <SolidColorBrush x:Key="MhCaptionHoverText" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MhPlayingTitle" Color="#FFB27A" />
+          <SolidColorBrush x:Key="MhListBackground" Color="#0DFFFFFF" />
+          <SolidColorBrush x:Key="MhMiniBorder" Color="#26FFFFFF" />
+          <LinearGradientBrush x:Key="MhAccentGradient" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Offset="0" Color="#FF7A3D" />
+            <GradientStop Offset="1" Color="#FFB27A" />
+          </LinearGradientBrush>
+          <RadialGradientBrush x:Key="MhGlowBlue">
+            <GradientStop Offset="0" Color="#E61B4B72" />
+            <GradientStop Offset="0.55" Color="#661B4B72" />
+            <GradientStop Offset="1" Color="#001B4B72" />
+          </RadialGradientBrush>
+          <RadialGradientBrush x:Key="MhGlowOrange">
+            <GradientStop Offset="0" Color="#59FF8A3D" />
+            <GradientStop Offset="0.55" Color="#22FF8A3D" />
+            <GradientStop Offset="1" Color="#00FF8A3D" />
+          </RadialGradientBrush>
+          <RadialGradientBrush x:Key="MhGlowPurple">
+            <GradientStop Offset="0" Color="#E63A2A7A" />
+            <GradientStop Offset="0.55" Color="#663A2A7A" />
+            <GradientStop Offset="1" Color="#003A2A7A" />
+          </RadialGradientBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="MhBackground" Color="#EEF0F7" />
+          <SolidColorBrush x:Key="MhAccent" Color="#F07A2E" />
+          <SolidColorBrush x:Key="MhAccentLight" Color="#D9601F" />
+          <SolidColorBrush x:Key="MhText" Color="#1E1B3A" />
+          <SolidColorBrush x:Key="MhTextSecondary" Color="#DB1E1B3A" />
+          <SolidColorBrush x:Key="MhTextMuted" Color="#AD1E1B3A" />
+          <SolidColorBrush x:Key="MhPanel" Color="#73FFFFFF" />
+          <SolidColorBrush x:Key="MhPanelStrong" Color="#8CFFFFFF" />
+          <SolidColorBrush x:Key="MhBar" Color="#B3FFFFFF" />
+          <SolidColorBrush x:Key="MhTitleBar" Color="#8CFFFFFF" />
+          <SolidColorBrush x:Key="MhDivider" Color="#1A1E1B3A" />
+          <SolidColorBrush x:Key="MhFieldBackground" Color="#B3FFFFFF" />
+          <SolidColorBrush x:Key="MhFieldBorder" Color="#1F1E1B3A" />
+          <SolidColorBrush x:Key="MhSelected" Color="#E6FFFFFF" />
+          <SolidColorBrush x:Key="MhHover" Color="#0F1E1B3A" />
+          <SolidColorBrush x:Key="MhPlayingRow" Color="#29FF9A4D" />
+          <SolidColorBrush x:Key="MhTrack" Color="#1F1E1B3A" />
+          <SolidColorBrush x:Key="MhHairline" Color="#1A1E1B3A" />
+          <SolidColorBrush x:Key="MhChip" Color="#141E1B3A" />
+          <SolidColorBrush x:Key="MhCoverPlaceholder" Color="#A9CBEE" />
+          <SolidColorBrush x:Key="MhIconFaint" Color="#801E1B3A" />
+          <SolidColorBrush x:Key="MhStarOff" Color="#401E1B3A" />
+          <SolidColorBrush x:Key="MhStarDisabled" Color="#1F1E1B3A" />
+          <SolidColorBrush x:Key="MhEmptyStars" Color="#331E1B3A" />
+          <SolidColorBrush x:Key="MhPlayBackground" Color="#F07A2E" />
+          <SolidColorBrush x:Key="MhPlayForeground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MhPlayHover" Color="#FF8A3D" />
+          <SolidColorBrush x:Key="MhOnAccent" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MhSplitterHover" Color="#1FF07A2E" />
+          <SolidColorBrush x:Key="MhCaptionHover" Color="#141E1B3A" />
+          <SolidColorBrush x:Key="MhCaptionHoverText" Color="#1E1B3A" />
+          <SolidColorBrush x:Key="MhPlayingTitle" Color="#C2410C" />
+          <SolidColorBrush x:Key="MhListBackground" Color="#80FFFFFF" />
+          <SolidColorBrush x:Key="MhMiniBorder" Color="#1F1E1B3A" />
+          <LinearGradientBrush x:Key="MhAccentGradient" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Offset="0" Color="#F0602A" />
+            <GradientStop Offset="1" Color="#FF9A4D" />
+          </LinearGradientBrush>
+          <RadialGradientBrush x:Key="MhGlowBlue">
+            <GradientStop Offset="0" Color="#D9A9CBEE" />
+            <GradientStop Offset="0.55" Color="#59A9CBEE" />
+            <GradientStop Offset="1" Color="#00A9CBEE" />
+          </RadialGradientBrush>
+          <RadialGradientBrush x:Key="MhGlowOrange">
+            <GradientStop Offset="0" Color="#66FFB27A" />
+            <GradientStop Offset="0.55" Color="#26FFB27A" />
+            <GradientStop Offset="1" Color="#00FFB27A" />
+          </RadialGradientBrush>
+          <RadialGradientBrush x:Key="MhGlowPurple">
+            <GradientStop Offset="0" Color="#D9CFC3F4" />
+            <GradientStop Offset="0.55" Color="#59CFC3F4" />
+            <GradientStop Offset="1" Color="#00CFC3F4" />
+          </RadialGradientBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
 
       <!-- Accento usato dai controlli Fluent (slider, selezioni, focus). -->
       <Color x:Key="SystemAccentColor">#FF9A4D</Color>
@@ -48,7 +133,7 @@
 
   <Style Selector="Window">
     <Setter Property="FontFamily" Value="{StaticResource MhFont}" />
-    <Setter Property="Foreground" Value="{StaticResource MhText}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhText}" />
   </Style>
 
   <!-- Testi -->
@@ -60,13 +145,13 @@
   <Style Selector="TextBlock.section">
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{StaticResource MhTextMuted}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhTextMuted}" />
   </Style>
   <Style Selector="TextBlock.muted">
-    <Setter Property="Foreground" Value="{StaticResource MhTextMuted}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhTextMuted}" />
   </Style>
   <Style Selector="TextBlock.secondary">
-    <Setter Property="Foreground" Value="{StaticResource MhTextSecondary}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhTextSecondary}" />
   </Style>
 
   <!-- Pulsanti icona trasparenti -->
@@ -79,14 +164,14 @@
     <Setter Property="CornerRadius" Value="22" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Foreground" Value="{StaticResource MhTextSecondary}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhTextSecondary}" />
   </Style>
   <Style Selector="Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource MhHover}" />
-    <Setter Property="Foreground" Value="{StaticResource MhText}" />
+    <Setter Property="Background" Value="{DynamicResource MhHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhText}" />
   </Style>
   <Style Selector="Button.icon.active">
-    <Setter Property="Foreground" Value="{StaticResource MhAccent}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhAccent}" />
   </Style>
   <Style Selector="Button.icon PathIcon">
     <Setter Property="Width" Value="18" />
@@ -99,14 +184,14 @@
     <Setter Property="Height" Value="52" />
     <Setter Property="CornerRadius" Value="26" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="Background" Value="White" />
-    <Setter Property="Foreground" Value="#2A1F5C" />
+    <Setter Property="Background" Value="{DynamicResource MhPlayBackground}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhPlayForeground}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="Button.play:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#FFF4EA" />
-    <Setter Property="Foreground" Value="#2A1F5C" />
+    <Setter Property="Background" Value="{DynamicResource MhPlayHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhPlayForeground}" />
   </Style>
 
   <Style Selector="Button.play.small">
@@ -117,29 +202,29 @@
 
   <!-- Pulsanti testuali -->
   <Style Selector="Button.pill">
-    <Setter Property="Background" Value="{StaticResource MhFieldBackground}" />
-    <Setter Property="BorderBrush" Value="{StaticResource MhFieldBorder}" />
+    <Setter Property="Background" Value="{DynamicResource MhFieldBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource MhFieldBorder}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Padding" Value="14,6" />
-    <Setter Property="Foreground" Value="{StaticResource MhText}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhText}" />
   </Style>
   <Style Selector="Button.accent">
-    <Setter Property="Background" Value="{StaticResource MhAccent}" />
-    <Setter Property="Foreground" Value="#2A1F5C" />
+    <Setter Property="Background" Value="{DynamicResource MhAccent}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhOnAccent}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Padding" Value="16,8" />
   </Style>
   <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource MhAccentLight}" />
-    <Setter Property="Foreground" Value="#2A1F5C" />
+    <Setter Property="Background" Value="{DynamicResource MhAccentLight}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhOnAccent}" />
   </Style>
 
   <!-- Barra di ricerca -->
   <Style Selector="TextBox.search">
-    <Setter Property="Background" Value="{StaticResource MhFieldBackground}" />
-    <Setter Property="BorderBrush" Value="{StaticResource MhFieldBorder}" />
+    <Setter Property="Background" Value="{DynamicResource MhFieldBackground}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource MhFieldBorder}" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="MinHeight" Value="30" />
     <Setter Property="Height" Value="30" />
@@ -158,19 +243,19 @@
     <Setter Property="Padding" Value="10,0" />
     <Setter Property="Margin" Value="0,1" />
     <Setter Property="CornerRadius" Value="10" />
-    <Setter Property="Foreground" Value="{StaticResource MhTextSecondary}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhTextSecondary}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource MhHover}" />
+    <Setter Property="Background" Value="{DynamicResource MhHover}" />
   </Style>
   <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource MhSelected}" />
-    <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource MhSelected}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource MhFieldBorder}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
   <Style Selector="ListBox.nav ListBoxItem:selected">
-    <Setter Property="Foreground" Value="{StaticResource MhText}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhText}" />
   </Style>
 
   <!-- Elenco gruppi (artisti, album…) -->
@@ -182,7 +267,7 @@
     <Setter Property="CornerRadius" Value="8" />
   </Style>
   <Style Selector="ListBox.groups ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource MhSelected}" />
+    <Setter Property="Background" Value="{DynamicResource MhSelected}" />
   </Style>
 
   <!-- Tabella brani -->
@@ -193,13 +278,13 @@
     <Setter Property="HeadersVisibility" Value="Column" />
     <Setter Property="RowHeight" Value="34" />
     <Setter Property="FontSize" Value="13" />
-    <Setter Property="Foreground" Value="{StaticResource MhTextSecondary}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhTextSecondary}" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
   <Style Selector="DataGrid.tracks DataGridColumnHeader">
     <Setter Property="FontSize" Value="11.5" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{StaticResource MhTextMuted}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhTextMuted}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="MinHeight" Value="30" />
     <Setter Property="Padding" Value="10,0" />
@@ -208,11 +293,11 @@
     <Setter Property="CornerRadius" Value="8" />
   </Style>
   <Style Selector="DataGrid.tracks DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
-    <Setter Property="Fill" Value="{StaticResource MhHover}" />
+    <Setter Property="Fill" Value="{DynamicResource MhHover}" />
     <Setter Property="Opacity" Value="1" />
   </Style>
   <Style Selector="DataGrid.tracks DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
-    <Setter Property="Fill" Value="{StaticResource MhSelected}" />
+    <Setter Property="Fill" Value="{DynamicResource MhSelected}" />
     <Setter Property="Opacity" Value="1" />
   </Style>
   <Style Selector="DataGrid.tracks DataGridCell">
@@ -243,7 +328,7 @@
     <Setter Property="FontSize" Value="15" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Foreground" Value="#33FFFFFF" />
+    <Setter Property="Foreground" Value="{DynamicResource MhStarOff}" />
   </Style>
   <Style Selector="Button.star.mini">
     <Setter Property="Width" Value="15" />
@@ -251,15 +336,15 @@
     <Setter Property="FontSize" Value="12" />
   </Style>
   <Style Selector="Button.star.on">
-    <Setter Property="Foreground" Value="{StaticResource MhAccentLight}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhAccentLight}" />
   </Style>
   <Style Selector="Button.star:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{StaticResource MhAccent}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhAccent}" />
   </Style>
   <Style Selector="Button.star:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="#1AFFFFFF" />
+    <Setter Property="Foreground" Value="{DynamicResource MhStarDisabled}" />
   </Style>
 
   <!-- Coda nel pannello destro: righe a filo, senza margini attorno -->
@@ -274,10 +359,10 @@
     <Setter Property="CornerRadius" Value="0" />
   </Style>
   <Style Selector="ListBox.queue ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource MhHover}" />
+    <Setter Property="Background" Value="{DynamicResource MhHover}" />
   </Style>
   <Style Selector="ListBox.queue ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource MhSelected}" />
+    <Setter Property="Background" Value="{DynamicResource MhSelected}" />
   </Style>
 
   <!-- Divisore trascinabile: linea sottile, area di presa più alta -->
@@ -289,13 +374,13 @@
     <Setter Property="Template">
       <ControlTemplate>
         <Border Background="{TemplateBinding Background}">
-          <Border Height="1" VerticalAlignment="Center" Background="{StaticResource MhDivider}" />
+          <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource MhDivider}" />
         </Border>
       </ControlTemplate>
     </Setter>
   </Style>
   <Style Selector="GridSplitter.divider:pointerover">
-    <Setter Property="Background" Value="#14FF9A4D" />
+    <Setter Property="Background" Value="{DynamicResource MhSplitterHover}" />
   </Style>
 
   <!-- Pulsanti della finestra (riduci, ingrandisci, chiudi) -->
@@ -308,11 +393,11 @@
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Foreground" Value="{StaticResource MhTextSecondary}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhTextSecondary}" />
   </Style>
   <Style Selector="Button.caption:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="#1AFFFFFF" />
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Background" Value="{DynamicResource MhCaptionHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhCaptionHoverText}" />
   </Style>
   <Style Selector="Button.caption.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="#C42B1C" />
@@ -321,10 +406,14 @@
 
   <!-- Etichette tipo "FLAC 24/96" -->
   <Style Selector="Border.chip">
-    <Setter Property="Background" Value="#1FFFFFFF" />
+    <Setter Property="Background" Value="{DynamicResource MhChip}" />
     <Setter Property="CornerRadius" Value="999" />
     <Setter Property="Padding" Value="8,3" />
   </Style>
+  <Style Selector="TextBlock.playing">
+    <Setter Property="Foreground" Value="{DynamicResource MhPlayingTitle}" />
+  </Style>
+
   <Style Selector="Border.chip > TextBlock">
     <Setter Property="FontSize" Value="11" />
     <Setter Property="FontWeight" Value="SemiBold" />
