@@ -9,8 +9,7 @@
         Width="1280" Height="800" MinWidth="960" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource MhBackground}"
-        ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaTitleBarHeightHint="44">
+        WindowDecorations="BorderOnly">
 
   <Panel>
     <!-- Sfondo: aloni sfocati di colore -->
@@ -46,12 +45,13 @@
 
     <DockPanel>
       <!-- Barra del titolo con ricerca -->
-      <Border DockPanel.Dock="Top" Height="44" Background="{StaticResource MhTitleBar}"
-              BorderBrush="{StaticResource MhDivider}" BorderThickness="0,0,0,1">
-        <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,150" Margin="16,0,0,0" VerticalAlignment="Center">
-          <Image Source="avares://MediaHippo/Assets/mediahippo-logo.png" Width="24" Height="24" />
+      <Border DockPanel.Dock="Top" Height="44" Background="{StaticResource MhTitleBar}" x:Name="TitleBar"
+              BorderBrush="{StaticResource MhDivider}" BorderThickness="0,0,0,1"
+              PointerPressed="OnTitleBarPointerPressed" DoubleTapped="OnTitleBarDoubleTapped">
+        <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Margin="16,0,0,0" VerticalAlignment="Stretch">
+          <Image Source="avares://MediaHippo/Assets/mediahippo-logo.png" Width="24" Height="24" VerticalAlignment="Center" />
           <TextBlock Grid.Column="1" Text="MediaHippo" FontWeight="Bold" FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center" />
-          <TextBox Grid.Column="2" x:Name="SearchBox" Classes="search" Width="360" Margin="40,0,0,0"
+          <TextBox Grid.Column="2" x:Name="SearchBox" Classes="search" Width="360" Margin="40,0,0,0" VerticalAlignment="Center"
                    Text="{Binding SearchText}" PlaceholderText="Cerca brani, artisti, album…">
             <TextBox.InnerLeftContent>
               <v:StrokeIcon Data="{StaticResource IconSearch}" Width="15" Height="15" Margin="10,0,0,0" Foreground="{StaticResource MhTextMuted}" />
@@ -73,12 +73,27 @@
               <v:StrokeIcon Data="{StaticResource IconSliders}" Width="16" Height="16" />
             </Button>
           </StackPanel>
+          <!-- Pulsanti della finestra, disegnati dall'app -->
+          <StackPanel Grid.Column="5" Orientation="Horizontal" Margin="16,0,0,0">
+            <Button Classes="caption" ToolTip.Tip="Riduci a icona" Click="OnMinimizeClick">
+              <v:StrokeIcon Data="{StaticResource IconMinimize}" Width="14" Height="14" StrokeThickness="1.4" />
+            </Button>
+            <Button Classes="caption" ToolTip.Tip="Ingrandisci" Click="OnMaximizeClick">
+              <Panel>
+                <v:StrokeIcon x:Name="MaximizeIcon" Data="{StaticResource IconMaximize}" Width="14" Height="14" StrokeThickness="1.4" />
+                <v:StrokeIcon x:Name="RestoreIcon" Data="{StaticResource IconRestore}" Width="14" Height="14" StrokeThickness="1.4" IsVisible="False" />
+              </Panel>
+            </Button>
+            <Button Classes="caption close" ToolTip.Tip="Chiudi" Click="OnCloseClick">
+              <v:StrokeIcon Data="{StaticResource IconClose}" Width="14" Height="14" StrokeThickness="1.4" />
+            </Button>
+          </StackPanel>
         </Grid>
       </Border>
 
       <!-- Barra di trasporto -->
-      <Border DockPanel.Dock="Bottom" Height="92" Background="{StaticResource MhBar}"
-              BorderBrush="#1AFFFFFF" BorderThickness="0,1,0,0" Padding="20,0">
+      <Border DockPanel.Dock="Bottom" Height="112" Background="{StaticResource MhBar}"
+              BorderBrush="#1AFFFFFF" BorderThickness="0,1,0,0" Padding="20,14">
         <Grid ColumnDefinitions="280,*,280" DataContext="{Binding Player}" x:DataType="vm:PlayerViewModel">
           <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
             <Border Width="52" Height="52" CornerRadius="10" ClipToBounds="True" Background="#1B4B72">
@@ -254,8 +269,8 @@
       </Border>
 
       <!-- Contenuto centrale -->
-      <Grid RowDefinitions="Auto,*" Margin="24,22,24,0">
-        <StackPanel Orientation="Horizontal" Spacing="14">
+      <Grid RowDefinitions="Auto,*" Margin="0,22,0,0">
+        <StackPanel Orientation="Horizontal" Spacing="14" Margin="24,0">
           <TextBlock Text="{Binding Heading}" Classes="h1" />
           <TextBlock Text="{Binding Summary}" FontSize="13" Classes="muted" VerticalAlignment="Bottom" Margin="0,0,0,4" />
         </StackPanel>
@@ -301,7 +316,7 @@
               </ContextMenu>
             </DataGrid.ContextMenu>
             <DataGrid.Columns>
-              <DataGridTemplateColumn Header="" Width="56" CanUserSort="False" CanUserResize="False">
+              <DataGridTemplateColumn Header="#" Width="72" CanUserSort="False" CanUserResize="False">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate x:DataType="vm:TrackRow">
                     <Panel Margin="10,0,0,0">
@@ -324,7 +339,7 @@
               <DataGridTextColumn Header="Artista" Width="1.2*" Binding="{Binding Artist}" x:DataType="vm:TrackRow" />
               <DataGridTextColumn Header="Album" Width="1.2*" Binding="{Binding Album}" x:DataType="vm:TrackRow" />
               <DataGridTextColumn Header="Durata" Width="92" Binding="{Binding Duration}" SortMemberPath="DurationMs" x:DataType="vm:TrackRow" />
-              <DataGridTemplateColumn Header="Voto" Width="84" SortMemberPath="Rating">
+              <DataGridTemplateColumn Header="Voto" Width="104" SortMemberPath="Rating">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate x:DataType="vm:TrackRow">
                     <StackPanel Orientation="Horizontal" Margin="10,0" VerticalAlignment="Center">

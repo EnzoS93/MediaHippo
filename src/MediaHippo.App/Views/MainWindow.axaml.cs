@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -13,6 +15,46 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         KeyDown += OnWindowKeyDown;
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == WindowStateProperty) UpdateMaximizeIcon();
+        };
+    }
+
+    // ---------- Barra del titolo ----------
+
+    private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        // Trascina la finestra solo dalle zone vuote della barra, non da pulsanti o ricerca.
+        if (e.Source is Visual source && source.FindAncestorOfType<Button>(includeSelf: true) is null
+            && source.FindAncestorOfType<TextBox>(includeSelf: true) is null
+            && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && e.ClickCount == 1)
+        {
+            BeginMoveDrag(e);
+        }
+    }
+
+    private void OnTitleBarDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Visual source && source.FindAncestorOfType<Button>(includeSelf: true) is null
+            && source.FindAncestorOfType<TextBox>(includeSelf: true) is null)
+            ToggleMaximize();
+    }
+
+    private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnMaximizeClick(object? sender, RoutedEventArgs e) => ToggleMaximize();
+
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
+
+    private void ToggleMaximize() =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void UpdateMaximizeIcon()
+    {
+        var maximized = WindowState == WindowState.Maximized;
+        MaximizeIcon.IsVisible = !maximized;
+        RestoreIcon.IsVisible = maximized;
     }
 
     private MainViewModel Vm => (MainViewModel)DataContext!;
