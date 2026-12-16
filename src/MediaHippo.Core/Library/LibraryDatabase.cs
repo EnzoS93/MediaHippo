@@ -278,6 +278,48 @@ public sealed class LibraryDatabase : IDisposable
         }
     }
 
+    /// <summary>Salva statistiche (e facoltativamente tag) importati da un altro programma.</summary>
+    public void UpdateImportedProperties(IReadOnlyList<Track> tracks, bool includeTags)
+    {
+        if (tracks.Count == 0) return;
+        lock (_gate)
+        {
+            using var tx = _connection.BeginTransaction();
+            using var cmd = _connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = includeTags
+                ? """
+                  UPDATE tracks SET rating = $r, play_count = $pc, last_played = $lp, added = $ad,
+                      title = $title, artist = $artist, album_artist = $aartist, album = $album, genre = $genre, year = $year
+                  WHERE id = $id;
+                  """
+                : "UPDATE tracks SET rating = $r, play_count = $pc, last_played = $lp, added = $ad WHERE id = $id;";
+            var names = new List<string> { "$id", "$r", "$pc", "$lp", "$ad" };
+            if (includeTags) names.AddRange(["$title", "$artist", "$aartist", "$album", "$genre", "$year"]);
+            var p = names.ToDictionary(n => n, n => cmd.Parameters.Add(n, SqliteType.Text));
+            cmd.Prepare();
+            foreach (var t in tracks)
+            {
+                p["$id"].Value = t.Id;
+                p["$r"].Value = t.Rating;
+                p["$pc"].Value = t.PlayCount;
+                p["$lp"].Value = t.LastPlayedTicks;
+                p["$ad"].Value = t.AddedTicks;
+                if (includeTags)
+                {
+                    p["$title"].Value = t.Title;
+                    p["$artist"].Value = t.Artist;
+                    p["$aartist"].Value = t.AlbumArtist;
+                    p["$album"].Value = t.Album;
+                    p["$genre"].Value = t.Genre;
+                    p["$year"].Value = t.Year;
+                }
+                cmd.ExecuteNonQuery();
+            }
+            tx.Commit();
+        }
+    }
+
     // ---------- Playlist ----------
 
     public List<(long Id, string Name)> LoadPlaylists()

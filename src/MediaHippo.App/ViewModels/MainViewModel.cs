@@ -392,6 +392,13 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void CancelScan() => _scanCancellation?.Cancel();
 
+    public void ReloadAfterImport()
+    {
+        LoadPlaylists();
+        UpdateCounts();
+        Refresh(keepGroup: true);
+    }
+
     public void OnSettingsChanged(bool foldersChanged)
     {
         _services.Player.Engine.Gapless = _services.Settings.Gapless;

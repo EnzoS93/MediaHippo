@@ -1,0 +1,296 @@
+using Microsoft.Data.Sqlite;
+
+namespace MediaHippo.Core.Library;
+
+public sealed record MediaMonkeyImportOptions
+{
+    /// <summary>Importa valutazioni, numero di ascolti, ultimo ascolto e data di aggiunta.</summary>
+    public bool ImportStatistics { get; init; } = true;
+
+    /// <summary>Importa le playlist manuali (le playlist automatiche vengono saltate).</summary>
+    public bool ImportPlaylists { get; init; } = true;
+
+    /// <summary>Sovrascrive titolo, artisti, album, genere e anno con i valori di MediaMonkey.</summary>
+    public bool OverwriteTags { get; init; }
+}
+
+public sealed record MediaMonkeyImportResult(
+    int SongsInMediaMonkey,
+    int Matched,
+    int NotFound,
+    int StatisticsUpdated,
+    int TagsUpdated,
+    int PlaylistsImported,
+    int AutoPlaylistsSkipped,
+    IReadOnlyList<string> NotFoundSamples);
+
+/// <summary>
+/// Importa dal database di MediaMonkey 4/5 (MM.DB, MM5.DB) le proprietà che non stanno nei file:
+/// valutazioni, ascolti, date e playlist. I brani vengono abbinati per percorso (ignorando la
+/// lettera di unità) e, se la musica è stata spostata, per nome del file e dimensione.
+/// Il database di MediaMonkey viene aperto in sola lettura.
+/// </summary>
+public sealed class MediaMonkeyImporter
+{
+    // MediaMonkey salva le date come TDateTime di Delphi: giorni dal 30/12/1899.
+    private static readonly DateTime DelphiEpoch = new(1899, 12, 30, 0, 0, 0, DateTimeKind.Utc);
+
+    private readonly LibraryDatabase _database;
+    private readonly MusicLibrary _library;
+
+    public MediaMonkeyImporter(LibraryDatabase database, MusicLibrary library)
+    {
+        _database = database;
+        _library = library;
+    }
+
+    public MediaMonkeyImportResult Import(string mediaMonkeyDbPath, MediaMonkeyImportOptions options, Func<string, string>? toAbsolute = null)
+    {
+        toAbsolute ??= p => p;
+        using var mm = Open(mediaMonkeyDbPath);
+        var songColumns = Columns(mm, "Songs");
+        if (!songColumns.Contains("SongPath"))
+            throw new InvalidDataException("Il file scelto non sembra un database di MediaMonkey (manca la tabella Songs).");
+
+        var songs = ReadSongs(mm, songColumns);
+
+        // Indici dei brani di MediaHippo: percorso senza unità, e nome file + dimensione.
+        var tracks = _library.Snapshot();
+        var byPath = new Dictionary<string, Track>(StringComparer.OrdinalIgnoreCase);
+        var byNameAndSize = new Dictionary<(string, long), Track?>();
+        foreach (var t in tracks)
+        {
+            var absolute = toAbsolute(t.Path);
+            byPath.TryAdd(WithoutDrive(absolute), t);
+            var key = (FileNameOf(absolute).ToLowerInvariant(), t.FileSize);
+            // Se due file hanno stesso nome e dimensione l'abbinamento è ambiguo: lo si scarta.
+            byNameAndSize[key] = byNameAndSize.ContainsKey(key) ? null : t;
+        }
+
+        var matchedById = new Dictionary<long, Track>();
+        var notFound = new List<string>();
+        foreach (var song in songs)
+        {
+            var path = WithoutDrive(song.Path);
+            if (!byPath.TryGetValue(path, out var track))
+            {
+                var name = FileNameOf(song.Path).ToLowerInvariant();
+                if (byNameAndSize.TryGetValue((name, song.FileLength), out var candidate) && candidate is not null)
+                    track = candidate;
+            }
+            if (track is null)
+            {
+                if (notFound.Count < 20) notFound.Add(song.Path);
+                continue;
+            }
+            matchedById[song.Id] = track;
+        }
+
+        var statsUpdated = 0;
+        var tagsUpdated = 0;
+        var updates = new List<Track>();
+        foreach (var song in songs)
+        {
+            if (!matchedById.TryGetValue(song.Id, out var track)) continue;
+            var changed = false;
+            if (options.ImportStatistics)
+            {
+                if (song.Rating is { } rating && rating != track.Rating) { track.Rating = rating; changed = true; }
+                if (song.PlayCount > track.PlayCount) { track.PlayCount = song.PlayCount; changed = true; }
+                if (song.LastPlayed is { } last && last.Ticks > track.LastPlayedTicks) { track.LastPlayedTicks = last.Ticks; changed = true; }
+                if (song.Added is { } added && (track.AddedTicks == 0 || added.Ticks < track.AddedTicks)) { track.AddedTicks = added.Ticks; changed = true; }
+                if (changed) statsUpdated++;
+            }
+            if (options.OverwriteTags && ApplyTags(song, track))
+            {
+                tagsUpdated++;
+                changed = true;
+            }
+            if (changed) updates.Add(track);
+        }
+        _database.UpdateImportedProperties(updates, options.OverwriteTags);
+
+        var playlists = 0;
+        var autoSkipped = 0;
+        if (options.ImportPlaylists && Columns(mm, "Playlists").Contains("PlaylistName"))
+            (playlists, autoSkipped) = ImportPlaylists(mm, matchedById);
+
+        _library.Load();
+        return new MediaMonkeyImportResult(songs.Count, matchedById.Count, songs.Count - matchedById.Count,
+            statsUpdated, tagsUpdated, playlists, autoSkipped, notFound);
+    }
+
+    // ---------- Lettura del database di MediaMonkey ----------
+
+    private sealed record MmSong(
+        long Id, string Path, long FileLength, int? Rating, int PlayCount, DateTime? LastPlayed, DateTime? Added,
+        string? Title, string? Artist, string? AlbumArtist, string? Album, string? Genre, int Year);
+
+    private static SqliteConnection Open(string path)
+    {
+        var builder = new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false };
+        var connection = new SqliteConnection(builder.ToString());
+        connection.Open();
+        // MediaMonkey usa una collation proprietaria: va registrata per poter leggere le tabelle.
+        connection.CreateCollation("IUNICODE", (a, b) => string.Compare(a, b, StringComparison.CurrentCultureIgnoreCase));
+        return connection;
+    }
+
+    private static HashSet<string> Columns(SqliteConnection connection, string table)
+    {
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = $"PRAGMA table_info(\"{table}\");";
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read()) columns.Add(reader.GetString(1));
+        return columns;
+    }
+
+    private static List<MmSong> ReadSongs(SqliteConnection mm, HashSet<string> columns)
+    {
+        string Col(string name, string fallback = "NULL") => columns.Contains(name) ? $"\"{name}\"" : fallback;
+        var hasMedias = Columns(mm, "Medias").Contains("DriveLetter") && columns.Contains("IDMedia");
+
+        using var cmd = mm.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT s.ID, s.SongPath, {Col("FileLength", "0")}, {Col("Rating")}, {Col("PlayCounter", "0")},
+                   {Col("LastTimePlayed")}, {Col("DateAdded")}, {Col("SongTitle")}, {Col("Artist")},
+                   {Col("AlbumArtist")}, {Col("Album")}, {Col("Genre")}, {Col("Year", "0")},
+                   {(hasMedias ? "m.DriveLetter" : "NULL")}
+            FROM Songs s {(hasMedias ? "LEFT JOIN Medias m ON m.IDMedia = s.IDMedia" : "")};
+            """;
+        var list = new List<MmSong>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            var path = r.IsDBNull(1) ? "" : r.GetString(1);
+            if (path.Length == 0) continue;
+            // MediaMonkey salva il percorso come ":\Musica\..." e la lettera di unità nella tabella Medias.
+            // La lettera serve solo per i messaggi: l'abbinamento ignora l'unità.
+            if (path.StartsWith(':') && !r.IsDBNull(13) && r.GetValue(13) is long letter)
+            {
+                if (letter is >= 0 and < 26) path = (char)('A' + letter) + path;
+                else if (letter is >= 'A' and <= 'Z') path = (char)letter + path;
+            }
+
+            list.Add(new MmSong(
+                Id: r.GetInt64(0),
+                Path: path,
+                FileLength: r.IsDBNull(2) ? 0 : Convert.ToInt64(r.GetValue(2)),
+                Rating: ToStars(r.IsDBNull(3) ? null : Convert.ToInt32(r.GetValue(3))),
+                PlayCount: r.IsDBNull(4) ? 0 : Convert.ToInt32(r.GetValue(4)),
+                LastPlayed: FromDelphi(r.IsDBNull(5) ? null : Convert.ToDouble(r.GetValue(5))),
+                Added: FromDelphi(r.IsDBNull(6) ? null : Convert.ToDouble(r.GetValue(6))),
+                Title: Text(r, 7), Artist: Text(r, 8), AlbumArtist: Text(r, 9), Album: Text(r, 10), Genre: Text(r, 11),
+                Year: ToYear(r.IsDBNull(12) ? 0 : Convert.ToInt32(r.GetValue(12)))));
+        }
+        return list;
+    }
+
+    private static string? Text(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetValue(i)?.ToString();
+
+    /// <summary>MediaMonkey usa 0–100 (20 per stella, -1 = nessuna valutazione).</summary>
+    internal static int? ToStars(int? rating) => rating is null or < 0 ? null : (int)Math.Round(Math.Clamp(rating.Value, 0, 100) / 20.0);
+
+    internal static DateTime? FromDelphi(double? value) =>
+        value is null or <= 1 or > 2958465 ? null : DelphiEpoch.AddDays(value.Value);
+
+    /// <summary>MediaMonkey salva l'anno come AAAAMMGG (es. 19940000).</summary>
+    internal static int ToYear(int value) => value > 9999 ? value / 10000 : value;
+
+    /// <summary>Toglie la lettera di unità e uniforma i separatori: "E:\Musica\a.mp3" → "\musica\a.mp3".</summary>
+    internal static string WithoutDrive(string path)
+    {
+        var p = path.Replace('/', '\\');
+        if (p.Length >= 2 && p[1] == ':') p = p[2..];
+        else if (p.StartsWith(':')) p = p[1..];
+        return p;
+    }
+
+    private static string FileNameOf(string path)
+    {
+        var i = path.LastIndexOfAny(['\\', '/']);
+        return i >= 0 ? path[(i + 1)..] : path;
+    }
+
+    private static bool ApplyTags(MmSong song, Track track)
+    {
+        var changed = false;
+        void Set(string? value, Func<string> get, Action<string> set)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return;
+            var v = value.Trim();
+            if (v == get()) return;
+            set(v);
+            changed = true;
+        }
+        Set(song.Title, () => track.Title, v => track.Title = v);
+        Set(song.Artist, () => track.Artist, v => track.Artist = v);
+        Set(song.AlbumArtist, () => track.AlbumArtist, v => track.AlbumArtist = v);
+        Set(song.Album, () => track.Album, v => track.Album = v);
+        Set(song.Genre, () => track.Genre, v => track.Genre = v);
+        if (song.Year > 0 && song.Year != track.Year) { track.Year = song.Year; changed = true; }
+        return changed;
+    }
+
+    private (int Imported, int AutoSkipped) ImportPlaylists(SqliteConnection mm, Dictionary<long, Track> matched)
+    {
+        var columns = Columns(mm, "Playlists");
+        var hasParent = columns.Contains("ParentPlaylist");
+        var hasAuto = columns.Contains("IsAutoPlaylist");
+        var playlists = new List<(long Id, string Name, long Parent, bool Auto)>();
+        using (var cmd = mm.CreateCommand())
+        {
+            cmd.CommandText = $"""
+                SELECT IDPlaylist, PlaylistName, {(hasParent ? "ParentPlaylist" : "0")}, {(hasAuto ? "IsAutoPlaylist" : "0")}
+                FROM Playlists;
+                """;
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+                playlists.Add((r.GetInt64(0), r.IsDBNull(1) ? "Playlist" : r.GetString(1),
+                    r.IsDBNull(2) ? 0 : Convert.ToInt64(r.GetValue(2)), !r.IsDBNull(3) && Convert.ToInt64(r.GetValue(3)) != 0));
+        }
+
+        var byId = playlists.ToDictionary(p => p.Id);
+        string FullName(long id)
+        {
+            var parts = new List<string>();
+            var guard = 0;
+            while (byId.TryGetValue(id, out var p) && guard++ < 20)
+            {
+                parts.Insert(0, p.Name);
+                id = p.Parent;
+            }
+            return string.Join(" / ", parts);
+        }
+
+        var existing = _database.LoadPlaylists().Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        int imported = 0, autoSkipped = 0;
+        var orderColumn = Columns(mm, "PlaylistSongs").Contains("SongOrder") ? "SongOrder" : "rowid";
+        foreach (var playlist in playlists)
+        {
+            if (playlist.Auto) { autoSkipped++; continue; }
+            var trackIds = new List<long>();
+            using (var cmd = mm.CreateCommand())
+            {
+                cmd.CommandText = $"SELECT IDSong FROM PlaylistSongs WHERE IDPlaylist = $id ORDER BY {orderColumn};";
+                cmd.Parameters.AddWithValue("$id", playlist.Id);
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                    if (matched.TryGetValue(r.GetInt64(0), out var t)) trackIds.Add(t.Id);
+            }
+            // Le cartelle di playlist vuote non vengono create.
+            if (trackIds.Count == 0) continue;
+
+            var name = FullName(playlist.Id);
+            var unique = name;
+            for (var n = 2; existing.Contains(unique); n++) unique = $"{name} ({n})";
+            existing.Add(unique);
+
+            var id = _database.CreatePlaylist(unique);
+            _database.SavePlaylistTracks(id, trackIds);
+            imported++;
+        }
+        return (imported, autoSkipped);
+    }
+}

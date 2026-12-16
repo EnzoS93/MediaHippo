@@ -180,6 +180,7 @@ public partial class MainWindow : Window
     {
         var settings = new SettingsWindow(Vm.Services);
         await settings.ShowDialog(this);
+        if (settings.LibraryImported) Vm.ReloadAfterImport();
         if (settings.Changed) Vm.OnSettingsChanged(settings.FoldersChanged);
     }
 }

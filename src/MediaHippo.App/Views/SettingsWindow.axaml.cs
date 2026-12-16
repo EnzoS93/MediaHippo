@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using MediaHippo.App.Services;
+using MediaHippo.Core.Library;
 
 namespace MediaHippo.App.Views;
 
@@ -25,6 +26,60 @@ public partial class SettingsWindow : Window
 
     public bool Changed { get; private set; }
     public bool FoldersChanged { get; private set; }
+    public bool LibraryImported { get; private set; }
+
+    private async void OnImportMediaMonkeyClick(object? sender, RoutedEventArgs e)
+    {
+        var start = await StorageProvider.TryGetFolderFromPathAsync(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MediaMonkey5"));
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Database di MediaMonkey",
+            SuggestedStartLocation = start,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("Database MediaMonkey") { Patterns = ["MM5.DB", "MM.DB", "*.DB", "*.db"] },
+                FilePickerFileTypes.All,
+            ],
+        });
+        var path = files.FirstOrDefault()?.TryGetLocalPath();
+        if (path is null) return;
+
+        if (_services.Library.Count == 0)
+        {
+            MmResult.Text = "La libreria è vuota: aggiungi le cartelle musicali e attendi la fine della scansione, poi importa.";
+            return;
+        }
+
+        var options = new MediaMonkeyImportOptions { OverwriteTags = MmTagsBox.IsChecked == true };
+        MmImportButton.IsEnabled = false;
+        MmProgress.IsVisible = true;
+        MmResult.Text = "Importazione in corso…";
+        try
+        {
+            var importer = new MediaMonkeyImporter(_services.Database, _services.Library);
+            var r = await Task.Run(() => importer.Import(path, options, _services.Paths.ToAbsolute));
+            LibraryImported = true;
+            var text = $"Brani in MediaMonkey: {r.SongsInMediaMonkey:N0}. Abbinati: {r.Matched:N0}. " +
+                       $"Statistiche aggiornate: {r.StatisticsUpdated:N0}. ";
+            if (options.OverwriteTags) text += $"Tag aggiornati: {r.TagsUpdated:N0}. ";
+            text += $"Playlist importate: {r.PlaylistsImported:N0}";
+            if (r.AutoPlaylistsSkipped > 0) text += $" (saltate {r.AutoPlaylistsSkipped:N0} automatiche)";
+            text += ".";
+            if (r.NotFound > 0)
+                text += $"\nNon trovati in MediaHippo: {r.NotFound:N0}, per esempio {r.NotFoundSamples.FirstOrDefault()}";
+            MmResult.Text = text;
+        }
+        catch (Exception ex)
+        {
+            MmResult.Text = "Importazione non riuscita: " + ex.Message;
+        }
+        finally
+        {
+            MmImportButton.IsEnabled = true;
+            MmProgress.IsVisible = false;
+        }
+    }
 
     private void RefreshFolders() =>
         FolderList.ItemsSource = _folders.Select(f => _services.Paths.ToAbsolute(f)).ToList();

@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="MediaHippo.App.Views.SettingsWindow"
         Title="Impostazioni"
-        Width="560" Height="520" CanResize="False"
+        Width="560" Height="720" CanResize="False"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource MhBackground}">
   <DockPanel Margin="24">
@@ -36,6 +36,18 @@
       <StackPanel Spacing="8">
         <TextBlock Text="Riproduzione" Classes="section" />
         <CheckBox x:Name="GaplessBox" Content="Gapless: nessuna pausa tra un brano e l'altro" />
+      </StackPanel>
+
+      <StackPanel Spacing="8">
+        <TextBlock Text="Importa da MediaMonkey" Classes="section" />
+        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                   Text="Porta in MediaHippo valutazioni, ascolti, date e playlist dal database di MediaMonkey (MM5.DB o MM.DB). Fallo dopo la prima scansione. Il database di MediaMonkey viene solo letto." />
+        <CheckBox x:Name="MmTagsBox" Content="Sovrascrivi anche titolo, artisti, album, genere e anno" />
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <Button x:Name="MmImportButton" Classes="pill" Content="Scegli database e importa…" Click="OnImportMediaMonkeyClick" />
+          <ProgressBar x:Name="MmProgress" IsIndeterminate="True" Width="80" IsVisible="False" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock x:Name="MmResult" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource MhAccentLight}" />
       </StackPanel>
     </StackPanel>
   </DockPanel>
