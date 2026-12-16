@@ -245,11 +245,12 @@
             <StackPanel Grid.Row="2" Background="Transparent" Cursor="Hand"
                         ToolTip.Tip="Mostra il brano in riproduzione (Ctrl+L)" Tapped="OnShowPlayingTapped">
               <TextBlock Text="{Binding Title}" FontSize="26" FontWeight="Bold" LineHeight="29" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-              <TextBlock Text="{Binding ArtistAndAlbum}" FontSize="14" Classes="secondary" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
-              <Border Classes="chip" HorizontalAlignment="Left" Margin="0,10,0,0" IsVisible="{Binding FormatInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="{Binding ArtistAndAlbum}" FontSize="14" Classes="secondary" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                         IsVisible="{Binding ArtistAndAlbum, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <Border Classes="chip" HorizontalAlignment="Left" Margin="0,6,0,0" IsVisible="{Binding FormatInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <TextBlock Text="{Binding FormatInfo}" />
               </Border>
-              <TextBlock Text="{Binding LastError}" FontSize="12" Foreground="{DynamicResource MhAccentLight}" TextWrapping="Wrap" Margin="0,10,0,0"
+              <TextBlock Text="{Binding LastError}" FontSize="12" Foreground="{DynamicResource MhAccentLight}" TextWrapping="Wrap" Margin="0,6,0,0"
                          IsVisible="{Binding LastError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
           </Grid>

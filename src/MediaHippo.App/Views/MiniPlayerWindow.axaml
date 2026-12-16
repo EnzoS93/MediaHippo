@@ -6,58 +6,128 @@
         x:DataType="vm:PlayerViewModel"
         Title="MediaHippo"
         Icon="avares://MediaHippo/Assets/mediahippo.ico"
-        Width="400" Height="104" CanResize="False"
+        Width="400" Height="116"
+        MinWidth="300" MinHeight="96" MaxWidth="640" MaxHeight="520"
+        CanResize="True"
         Topmost="True" ShowInTaskbar="True"
         WindowDecorations="None"
         TransparencyLevelHint="Transparent"
         Background="Transparent">
 
-  <Border CornerRadius="14" Background="{DynamicResource MhBar}" BorderBrush="{DynamicResource MhMiniBorder}" BorderThickness="1"
-          ClipToBounds="True" PointerPressed="OnPointerPressed">
-    <Grid RowDefinitions="*,Auto">
-      <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,12,10,8">
-        <Border Width="60" Height="60" CornerRadius="9" ClipToBounds="True" Background="{DynamicResource MhCoverPlaceholder}">
-          <Panel>
-            <v:StrokeIcon Data="{StaticResource IconMusic}" Width="22" Height="22" Foreground="{DynamicResource MhIconFaint}" IsVisible="{Binding !HasCover}" />
-            <Image Source="{Binding Cover}" Stretch="UniformToFill" />
-          </Panel>
-        </Border>
+  <Window.Styles>
+    <!-- Bordi invisibili per ridimensionare la finestra senza cornice -->
+    <Style Selector="Border.grip">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+  </Window.Styles>
 
-        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,8,0" Spacing="2">
-          <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding Artist}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" />
-          <StackPanel Orientation="Horizontal" IsEnabled="{Binding HasTrack}" Margin="-4,0,0,0">
-            <Button Classes="star mini" Classes.on="{Binding Star1}" Command="{Binding RateCommand}" CommandParameter="1" Content="★" />
-            <Button Classes="star mini" Classes.on="{Binding Star2}" Command="{Binding RateCommand}" CommandParameter="2" Content="★" />
-            <Button Classes="star mini" Classes.on="{Binding Star3}" Command="{Binding RateCommand}" CommandParameter="3" Content="★" />
-            <Button Classes="star mini" Classes.on="{Binding Star4}" Command="{Binding RateCommand}" CommandParameter="4" Content="★" />
-            <Button Classes="star mini" Classes.on="{Binding Star5}" Command="{Binding RateCommand}" CommandParameter="5" Content="★" />
-          </StackPanel>
-        </StackPanel>
-
-        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
-          <Button Classes="icon" ToolTip.Tip="Precedente" Command="{Binding PreviousCommand}">
-            <v:StrokeIcon Data="{StaticResource IconPrevious}" Width="18" Height="18" />
-          </Button>
-          <Border Width="40" Height="40" CornerRadius="20" BoxShadow="0 4 16 0 #66FF9A4D">
-            <Button Classes="play small" ToolTip.Tip="Riproduci / Pausa" Command="{Binding TogglePlayCommand}">
+  <Panel>
+    <Border CornerRadius="14" Background="{DynamicResource MhMiniBackground}" BorderBrush="{DynamicResource MhMiniBorder}" BorderThickness="1"
+            ClipToBounds="True" PointerPressed="OnPointerPressed">
+      <Panel>
+        <!-- Compatto: tutto su una riga -->
+        <Grid x:Name="CompactLayout" RowDefinitions="*,Auto">
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,12,10,8">
+            <Border x:Name="CompactCover" Width="60" Height="60" CornerRadius="9" ClipToBounds="True"
+                    Background="{DynamicResource MhCoverPlaceholder}" VerticalAlignment="Center">
               <Panel>
-                <v:StrokeIcon Data="{StaticResource IconPause}" Width="18" Height="18" StrokeThickness="2.6" IsVisible="{Binding IsPlaying}" />
-                <v:StrokeIcon Data="{StaticResource IconPlay}" Width="18" Height="18" Filled="True" StrokeThickness="1.4" IsVisible="{Binding !IsPlaying}" Margin="2,0,0,0" />
+                <v:StrokeIcon Data="{StaticResource IconMusic}" Width="22" Height="22" Foreground="{DynamicResource MhIconFaint}" IsVisible="{Binding !HasCover}" />
+                <Image Source="{Binding Cover}" Stretch="UniformToFill" />
               </Panel>
-            </Button>
-          </Border>
-          <Button Classes="icon" ToolTip.Tip="Successivo" Command="{Binding NextCommand}">
-            <v:StrokeIcon Data="{StaticResource IconNext}" Width="18" Height="18" />
-          </Button>
-          <Button Classes="icon" ToolTip.Tip="Torna alla finestra completa" Click="OnExpandClick" Margin="4,0,0,0">
-            <v:StrokeIcon Data="{StaticResource IconExpand}" Width="15" Height="15" />
-          </Button>
-        </StackPanel>
-      </Grid>
+            </Border>
 
-      <Slider Grid.Row="1" Classes="thin" Margin="12,0,12,6" Minimum="0" Maximum="{Binding DurationSeconds}"
-              Value="{Binding PositionSeconds}" />
-    </Grid>
-  </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,8,0" Spacing="2">
+              <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding Artist}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" />
+              <StackPanel x:Name="CompactStars" Orientation="Horizontal" IsEnabled="{Binding HasTrack}" Margin="-4,0,0,0">
+                <Button Classes="star mini" Classes.on="{Binding Star1}" Command="{Binding RateCommand}" CommandParameter="1" Content="★" />
+                <Button Classes="star mini" Classes.on="{Binding Star2}" Command="{Binding RateCommand}" CommandParameter="2" Content="★" />
+                <Button Classes="star mini" Classes.on="{Binding Star3}" Command="{Binding RateCommand}" CommandParameter="3" Content="★" />
+                <Button Classes="star mini" Classes.on="{Binding Star4}" Command="{Binding RateCommand}" CommandParameter="4" Content="★" />
+                <Button Classes="star mini" Classes.on="{Binding Star5}" Command="{Binding RateCommand}" CommandParameter="5" Content="★" />
+              </StackPanel>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
+              <Button Classes="icon" x:Name="CompactPrevious" ToolTip.Tip="Precedente" Command="{Binding PreviousCommand}">
+                <v:StrokeIcon Data="{StaticResource IconPrevious}" Width="18" Height="18" />
+              </Button>
+              <Border Width="40" Height="40" CornerRadius="20" BoxShadow="0 4 16 0 #66FF9A4D">
+                <Button Classes="play small" ToolTip.Tip="Riproduci / Pausa" Command="{Binding TogglePlayCommand}">
+                  <Panel>
+                    <v:StrokeIcon Data="{StaticResource IconPause}" Width="18" Height="18" StrokeThickness="2.6" IsVisible="{Binding IsPlaying}" />
+                    <v:StrokeIcon Data="{StaticResource IconPlay}" Width="18" Height="18" Filled="True" StrokeThickness="1.4" IsVisible="{Binding !IsPlaying}" Margin="2,0,0,0" />
+                  </Panel>
+                </Button>
+              </Border>
+              <Button Classes="icon" ToolTip.Tip="Successivo" Command="{Binding NextCommand}">
+                <v:StrokeIcon Data="{StaticResource IconNext}" Width="18" Height="18" />
+              </Button>
+              <Button Classes="icon" x:Name="CompactExpand" ToolTip.Tip="Torna alla finestra completa" Click="OnExpandClick" Margin="4,0,0,0">
+                <v:StrokeIcon Data="{StaticResource IconExpand}" Width="15" Height="15" />
+              </Button>
+            </StackPanel>
+          </Grid>
+
+          <Slider Grid.Row="1" Classes="thin" Margin="12,0,12,6" Minimum="0" Maximum="{Binding DurationSeconds}"
+                  Value="{Binding PositionSeconds}" />
+        </Grid>
+
+        <!-- Grande: copertina in alto, poi titolo, stelle e comandi -->
+        <Grid x:Name="TallLayout" RowDefinitions="*,Auto,Auto,Auto,Auto" Margin="16,16,16,10" IsVisible="False">
+          <Border x:Name="TallCover" CornerRadius="12" ClipToBounds="True" HorizontalAlignment="Center"
+                  Background="{DynamicResource MhCoverPlaceholder}">
+            <Panel>
+              <v:StrokeIcon Data="{StaticResource IconMusic}" Width="40" Height="40" Foreground="{DynamicResource MhIconFaint}" IsVisible="{Binding !HasCover}" />
+              <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+            </Panel>
+          </Border>
+          <StackPanel Grid.Row="1" Margin="0,12,0,0" Spacing="2" HorizontalAlignment="Center">
+            <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding Artist}" FontSize="12.5" Classes="muted" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+          </StackPanel>
+          <StackPanel Grid.Row="2" Orientation="Horizontal" IsEnabled="{Binding HasTrack}" HorizontalAlignment="Center" Margin="0,2,0,0">
+            <Button Classes="star" Height="28" Classes.on="{Binding Star1}" Command="{Binding RateCommand}" CommandParameter="1" Content="★" />
+            <Button Classes="star" Height="28" Classes.on="{Binding Star2}" Command="{Binding RateCommand}" CommandParameter="2" Content="★" />
+            <Button Classes="star" Height="28" Classes.on="{Binding Star3}" Command="{Binding RateCommand}" CommandParameter="3" Content="★" />
+            <Button Classes="star" Height="28" Classes.on="{Binding Star4}" Command="{Binding RateCommand}" CommandParameter="4" Content="★" />
+            <Button Classes="star" Height="28" Classes.on="{Binding Star5}" Command="{Binding RateCommand}" CommandParameter="5" Content="★" />
+          </StackPanel>
+          <Slider Grid.Row="3" Classes="thin" Margin="0,4,0,0" Minimum="0" Maximum="{Binding DurationSeconds}"
+                  Value="{Binding PositionSeconds}" />
+          <Grid Grid.Row="4" ColumnDefinitions="*,Auto,*">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+              <Button Classes="icon" ToolTip.Tip="Precedente" Command="{Binding PreviousCommand}">
+                <v:StrokeIcon Data="{StaticResource IconPrevious}" Width="20" Height="20" />
+              </Button>
+              <Border Width="48" Height="48" CornerRadius="24" BoxShadow="0 4 18 0 #66FF9A4D">
+                <Button Classes="play" Width="48" Height="48" CornerRadius="24" ToolTip.Tip="Riproduci / Pausa" Command="{Binding TogglePlayCommand}">
+                  <Panel>
+                    <v:StrokeIcon Data="{StaticResource IconPause}" Width="20" Height="20" StrokeThickness="2.6" IsVisible="{Binding IsPlaying}" />
+                    <v:StrokeIcon Data="{StaticResource IconPlay}" Width="20" Height="20" Filled="True" StrokeThickness="1.4" IsVisible="{Binding !IsPlaying}" Margin="2,0,0,0" />
+                  </Panel>
+                </Button>
+              </Border>
+              <Button Classes="icon" ToolTip.Tip="Successivo" Command="{Binding NextCommand}">
+                <v:StrokeIcon Data="{StaticResource IconNext}" Width="20" Height="20" />
+              </Button>
+            </StackPanel>
+            <Button Grid.Column="2" Classes="icon" HorizontalAlignment="Right" ToolTip.Tip="Torna alla finestra completa" Click="OnExpandClick">
+              <v:StrokeIcon Data="{StaticResource IconExpand}" Width="15" Height="15" />
+            </Button>
+          </Grid>
+        </Grid>
+      </Panel>
+    </Border>
+
+    <!-- Maniglie di ridimensionamento sui bordi e negli angoli -->
+    <Border Classes="grip" Tag="West" Width="6" HorizontalAlignment="Left" Cursor="SizeWestEast" PointerPressed="OnGripPressed" />
+    <Border Classes="grip" Tag="East" Width="6" HorizontalAlignment="Right" Cursor="SizeWestEast" PointerPressed="OnGripPressed" />
+    <Border Classes="grip" Tag="North" Height="6" VerticalAlignment="Top" Cursor="SizeNorthSouth" PointerPressed="OnGripPressed" />
+    <Border Classes="grip" Tag="South" Height="6" VerticalAlignment="Bottom" Cursor="SizeNorthSouth" PointerPressed="OnGripPressed" />
+    <Border Classes="grip" Tag="NorthWest" Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="TopLeftCorner" PointerPressed="OnGripPressed" />
+    <Border Classes="grip" Tag="NorthEast" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="TopRightCorner" PointerPressed="OnGripPressed" />
+    <Border Classes="grip" Tag="SouthWest" Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="BottomLeftCorner" PointerPressed="OnGripPressed" />
+    <Border Classes="grip" Tag="SouthEast" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="BottomRightCorner" PointerPressed="OnGripPressed" />
+  </Panel>
 </Window>

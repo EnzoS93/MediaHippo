@@ -256,7 +256,15 @@ public partial class MainWindow : Window
     {
         if (_mini is null)
         {
+            var settings = Vm.Services.Settings;
             _mini = new MiniPlayerWindow { DataContext = Vm.Player };
+            _mini.Width = Math.Clamp(settings.MiniWidth, _mini.MinWidth, _mini.MaxWidth);
+            _mini.Height = Math.Clamp(settings.MiniHeight, _mini.MinHeight, _mini.MaxHeight);
+            _mini.SizeChanged += (_, args) =>
+            {
+                settings.MiniWidth = Math.Round(args.NewSize.Width);
+                settings.MiniHeight = Math.Round(args.NewSize.Height);
+            };
             _mini.ExpandRequested += (_, _) => ShowFullWindow();
             // Chiudere il mini player (anche dalla barra delle applicazioni) riporta alla finestra completa.
             _mini.Closing += (_, args) =>

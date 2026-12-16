@@ -44,6 +44,7 @@
           <SolidColorBrush x:Key="MhPlayingTitle" Color="#FFB27A" />
           <SolidColorBrush x:Key="MhListBackground" Color="#0DFFFFFF" />
           <SolidColorBrush x:Key="MhMiniBorder" Color="#26FFFFFF" />
+          <SolidColorBrush x:Key="MhMiniBackground" Color="#F2151230" />
           <LinearGradientBrush x:Key="MhAccentGradient" StartPoint="0%,0%" EndPoint="100%,0%">
             <GradientStop Offset="0" Color="#FF7A3D" />
             <GradientStop Offset="1" Color="#FFB27A" />
@@ -99,6 +100,7 @@
           <SolidColorBrush x:Key="MhPlayingTitle" Color="#C2410C" />
           <SolidColorBrush x:Key="MhListBackground" Color="#80FFFFFF" />
           <SolidColorBrush x:Key="MhMiniBorder" Color="#1F1E1B3A" />
+          <SolidColorBrush x:Key="MhMiniBackground" Color="#F7F6F7FC" />
           <LinearGradientBrush x:Key="MhAccentGradient" StartPoint="0%,0%" EndPoint="100%,0%">
             <GradientStop Offset="0" Color="#F0602A" />
             <GradientStop Offset="1" Color="#FF9A4D" />

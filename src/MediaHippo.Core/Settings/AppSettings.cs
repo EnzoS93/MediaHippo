@@ -33,6 +33,10 @@ public sealed class AppSettings
     public double LeftPanelWidth { get; set; } = 220;
     public double RightPanelWidth { get; set; } = 300;
 
+    /// <summary>Dimensioni del mini player.</summary>
+    public double MiniWidth { get; set; } = 400;
+    public double MiniHeight { get; set; } = 116;
+
     /// <summary>Colonne della tabella brani: ordine, larghezza e visibilità (vuoto = predefinite).</summary>
     public List<GridColumnSetting> TrackColumns { get; set; } = [];
 
