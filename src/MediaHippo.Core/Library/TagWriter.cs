@@ -5,6 +5,26 @@ public sealed record TrackTags(
     string Title, string Artist, string AlbumArtist, string Album, string Genre,
     int Year, int TrackNumber, int DiscNumber);
 
+/// <summary>
+/// Modifica comune a più brani: ogni campo null resta com'è in ciascun brano.
+/// Con <see cref="NumberTracks"/> i brani vengono numerati 1, 2, 3… nell'ordine dato.
+/// </summary>
+public sealed record TagEdit(
+    string? Artist = null, string? AlbumArtist = null, string? Album = null, string? Genre = null,
+    int? Year = null, int? DiscNumber = null, bool NumberTracks = false)
+{
+    public bool IsEmpty => Artist is null && AlbumArtist is null && Album is null && Genre is null
+                           && Year is null && DiscNumber is null && !NumberTracks;
+
+    /// <summary>I tag finali di un brano dopo la modifica.</summary>
+    public TrackTags ApplyTo(Track t, int position) => new(
+        t.Title, Artist ?? t.Artist, AlbumArtist ?? t.AlbumArtist, Album ?? t.Album, Genre ?? t.Genre,
+        Year ?? t.Year, NumberTracks ? position + 1 : t.TrackNumber, DiscNumber ?? t.DiscNumber);
+}
+
+/// <summary>Risultato di una modifica su più brani.</summary>
+public sealed record TagEditResult(int Saved, IReadOnlyList<(Track Track, string Error)> Failed);
+
 /// <summary>Scrive i tag nel file con TagLib# e allinea la libreria.</summary>
 public static class TagWriter
 {
@@ -31,6 +51,60 @@ public static class TagWriter
     public static void Save(Track track, string absolutePath, TrackTags tags, LibraryDatabase database, MusicLibrary library)
     {
         Write(absolutePath, tags);
+        Update(track, absolutePath, tags);
+        database.UpsertTracks([track]);
+        library.Apply([track]);
+    }
+
+    /// <summary>
+    /// Applica la stessa modifica a più brani: scrive ogni file, poi aggiorna database e libreria
+    /// in un colpo solo. I file che non si possono modificare vengono saltati e riportati.
+    /// </summary>
+    public static TagEditResult SaveMany(
+        IReadOnlyList<Track> tracks, Func<Track, string> absolutePathOf, TagEdit edit,
+        LibraryDatabase database, MusicLibrary library,
+        IProgress<int>? progress = null, CancellationToken cancellationToken = default)
+    {
+        var saved = new List<Track>(tracks.Count);
+        var failed = new List<(Track, string)>();
+        for (var i = 0; i < tracks.Count; i++)
+        {
+            if (cancellationToken.IsCancellationRequested) break;
+            var track = tracks[i];
+            var path = absolutePathOf(track);
+            var tags = edit.ApplyTo(track, i);
+            try
+            {
+                if (!SameAs(track, tags))
+                {
+                    Write(path, tags);
+                    Update(track, path, tags);
+                    saved.Add(track);
+                }
+            }
+            catch (Exception ex)
+            {
+                failed.Add((track, ex is IOException or UnauthorizedAccessException
+                    ? "file in sola lettura o in uso da un altro programma"
+                    : ex.Message));
+            }
+            progress?.Report(i + 1);
+        }
+        if (saved.Count > 0)
+        {
+            database.UpsertTracks(saved);
+            library.Apply(saved);
+        }
+        return new TagEditResult(saved.Count, failed);
+    }
+
+    private static bool SameAs(Track t, TrackTags tags) =>
+        tags.Artist.Trim() == t.Artist && tags.AlbumArtist.Trim() == t.AlbumArtist && tags.Album.Trim() == t.Album
+        && tags.Genre.Trim() == t.Genre && tags.Year == t.Year && tags.TrackNumber == t.TrackNumber
+        && tags.DiscNumber == t.DiscNumber;
+
+    private static void Update(Track track, string absolutePath, TrackTags tags)
+    {
         var info = new FileInfo(absolutePath);
         track.Title = string.IsNullOrWhiteSpace(tags.Title) ? Path.GetFileNameWithoutExtension(absolutePath) : tags.Title.Trim();
         track.Artist = tags.Artist.Trim();
@@ -42,8 +116,6 @@ public static class TagWriter
         track.DiscNumber = tags.DiscNumber;
         track.FileSize = info.Length;
         track.ModifiedTicks = info.LastWriteTimeUtc.Ticks;
-        database.UpsertTracks([track]);
-        library.Apply([track]);
     }
 
     private static string? NullIfEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

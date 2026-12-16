@@ -55,4 +55,62 @@ public sealed class TagWriterTests : IDisposable
         Assert.Equal(new FileInfo(path).Length, track.FileSize);
         Assert.Single(db.Search("Nuovo"));
     }
+
+    [Fact]
+    public void SaveManyChangesOnlyGivenFieldsAndNumbersTracks()
+    {
+        using var db = LibraryDatabase.InMemory();
+        var library = new MusicLibrary(db);
+        var tracks = new List<Track>();
+        foreach (var name in new[] { "a.wav", "b.wav", "c.wav" })
+        {
+            var path = MakeWav(name);
+            TagWriter.Write(path, new TrackTags("Brano " + name, "Artista " + name, "", "Vecchio", "Pop", 2000, 9, 0));
+            var t = new TagLibTagReader().Read(path);
+            t.Path = path;
+            tracks.Add(t);
+        }
+        db.UpsertTracks(tracks);
+        library.Apply(tracks);
+
+        var reported = 0;
+        var result = TagWriter.SaveMany(tracks, t => t.Path,
+            new TagEdit(Album: "Nuovo album", Year: 2024, NumberTracks: true), db, library,
+            new SyncProgress(n => reported = n));
+
+        Assert.Equal(3, result.Saved);
+        Assert.Empty(result.Failed);
+        Assert.Equal(3, reported);
+        for (var i = 0; i < tracks.Count; i++)
+        {
+            var back = new TagLibTagReader().Read(tracks[i].Path);
+            Assert.Equal("Nuovo album", back.Album);
+            Assert.Equal(2024, back.Year);
+            Assert.Equal(i + 1, back.TrackNumber);
+            Assert.StartsWith("Artista ", back.Artist);   // non toccato
+            Assert.Equal("Pop", back.Genre);               // non toccato
+        }
+        Assert.Equal(3, library.Query("Nuovo album").Count);
+    }
+
+    [Fact]
+    public void SaveManyReportsFilesThatCannotBeWritten()
+    {
+        using var db = LibraryDatabase.InMemory();
+        var library = new MusicLibrary(db);
+        var good = new TagLibTagReader().Read(MakeWav("ok.wav"));
+        good.Path = Path.Combine(_dir, "ok.wav");
+        var missing = new Track { Path = Path.Combine(_dir, "manca.wav"), Title = "Manca" };
+
+        var result = TagWriter.SaveMany([good, missing], t => t.Path, new TagEdit(Genre: "Jazz"), db, library);
+
+        Assert.Equal(1, result.Saved);
+        Assert.Single(result.Failed);
+        Assert.Same(missing, result.Failed[0].Track);
+    }
+
+    private sealed class SyncProgress(Action<int> report) : IProgress<int>
+    {
+        public void Report(int value) => report(value);
+    }
 }

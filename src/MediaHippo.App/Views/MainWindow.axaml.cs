@@ -145,8 +145,22 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private async void OnPropertiesClick(object? sender, RoutedEventArgs e) =>
-        await ShowPropertiesAsync((TrackGrid.SelectedItem as TrackRow)?.Track);
+    /// <summary>Un brano selezionato: le sue proprietà; più brani: l'editor tag multiplo.</summary>
+    private async void OnPropertiesClick(object? sender, RoutedEventArgs e) => await ShowSelectedPropertiesAsync();
+
+    private async Task ShowSelectedPropertiesAsync()
+    {
+        var rows = SelectedRows();
+        if (rows.Count <= 1)
+        {
+            await ShowPropertiesAsync((TrackGrid.SelectedItem as TrackRow)?.Track);
+            return;
+        }
+        // In ordine di lista (non di selezione), così "Numera le tracce" segue quello che vedi.
+        var dialog = new MultiTagWindow(Vm.Services, rows.OrderBy(r => r.Number).Select(r => r.Track).ToList());
+        await dialog.ShowDialog(this);
+        if (dialog.Saved) Vm.AfterTrackEdited();
+    }
 
     private async void OnDeleteClick(object? sender, RoutedEventArgs e)
     {
@@ -196,7 +210,7 @@ public partial class MainWindow : Window
             case "rate-playing-1": Vm.Player.RateCommand.Execute("1"); break;
             case "rate-playing-5": Vm.Player.RateCommand.Execute("5"); break;
             case "properties-playing": await ShowPropertiesAsync(Vm.Player.CurrentTrack); break;
-            case "properties-selected": await ShowPropertiesAsync((TrackGrid.SelectedItem as TrackRow)?.Track); break;
+            case "properties-selected": await ShowSelectedPropertiesAsync(); break;
             case "show-playing": Vm.ShowPlaying(); break;
             case "play-next": Vm.PlayNext(SelectedRows()); break;
             case "enqueue": Vm.Enqueue(SelectedRows()); break;
