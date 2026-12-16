@@ -192,6 +192,17 @@ public sealed partial class PlayerViewModel : ObservableObject
         }
     }
 
+    /// <summary>Ricarica titolo, artista e stelle del brano corrente (dopo una modifica dei tag).</summary>
+    public void RefreshCurrentInfo()
+    {
+        if (CurrentTrack is not { } track) return;
+        Title = track.Title;
+        Artist = track.Artist;
+        ArtistAndAlbum = string.IsNullOrEmpty(track.Album) ? track.Artist : $"{track.Artist} · {track.Album}";
+        RefreshStars();
+        RefreshQueue();
+    }
+
     private void RefreshQueue()
     {
         UpNext.Clear();

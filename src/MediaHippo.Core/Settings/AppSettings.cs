@@ -26,6 +26,13 @@ public sealed class AppSettings
     /// <summary>Altezza della sezione copertina nel pannello "In riproduzione".</summary>
     public double NowPlayingHeight { get; set; } = 460;
 
+    /// <summary>Pulsanti della barra strumenti, in ordine (vedi MainWindow.ToolbarActions).</summary>
+    public List<string> ToolbarButtons { get; set; } = ["delete-selected", "rate-playing-1", "properties-playing"];
+
+    /// <summary>Larghezze dei pannelli laterali, regolabili trascinandone il bordo.</summary>
+    public double LeftPanelWidth { get; set; } = 220;
+    public double RightPanelWidth { get; set; } = 300;
+
     public static AppSettings Load(string path)
     {
         try

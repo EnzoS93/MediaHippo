@@ -20,7 +20,6 @@ public static class TextPrompt
             SizeToContent = SizeToContent.WidthAndHeight,
             CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = (IBrush?)owner.FindResource("MhBackground"),
             Content = new StackPanel
             {
                 Margin = new Thickness(20),
@@ -33,6 +32,8 @@ public static class TextPrompt
                 },
             },
         };
+        // Colore di sfondo dal tema attivo (scuro o chiaro), aggiornato se il tema cambia.
+        dialog.Bind(Window.BackgroundProperty, dialog.GetResourceObservable("MhBackground"));
         string? result = null;
         ok.Click += (_, _) => { result = box.Text?.Trim(); dialog.Close(); };
         cancel.Click += (_, _) => dialog.Close();

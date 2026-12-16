@@ -16,15 +16,26 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         KeyDown += OnWindowKeyDown;
+        // In anteprima (tunnel): la tabella altrimenti usa Invio per spostarsi alla riga dopo.
+        TrackGrid.AddHandler(KeyDownEvent, OnTrackKeyDown, RoutingStrategies.Tunnel);
         DataContextChanged += (_, _) =>
         {
             if (DataContext is MainViewModel vm)
-                NowPlayingGrid.RowDefinitions[0].Height = new GridLength(Math.Clamp(vm.Services.Settings.NowPlayingHeight, 150, 540));
+            {
+                var settings = vm.Services.Settings;
+                NowPlayingGrid.RowDefinitions[0].Height = new GridLength(Math.Clamp(settings.NowPlayingHeight, 150, 540));
+                LeftPanel.Width = Math.Clamp(settings.LeftPanelWidth, LeftMin, LeftMax);
+                RightPanel.Width = Math.Clamp(settings.RightPanelWidth, RightMin, RightMax);
+            }
         };
         Closing += (_, _) =>
         {
             if (DataContext is MainViewModel vm)
+            {
                 vm.Services.Settings.NowPlayingHeight = NowPlayingGrid.RowDefinitions[0].ActualHeight;
+                vm.Services.Settings.LeftPanelWidth = LeftPanel.Width;
+                vm.Services.Settings.RightPanelWidth = RightPanel.Width;
+            }
         };
         PropertyChanged += (_, e) =>
         {
@@ -33,6 +44,13 @@ public partial class MainWindow : Window
         Opened += (_, _) =>
         {
             if (DataContext is not MainViewModel vm) return;
+            BuildToolbar();
+            vm.RevealRequested += row =>
+            {
+                TrackGrid.SelectedItem = row;
+                TrackGrid.ScrollIntoView(row, null);
+                TrackGrid.Focus();
+            };
             GlobalMediaKeys.Attach(this, new GlobalMediaKeys.Actions(
                 PlayPause: () => vm.Player.TogglePlayCommand.Execute(null),
                 Next: () => vm.Player.NextCommand.Execute(null),
@@ -40,6 +58,87 @@ public partial class MainWindow : Window
                 Stop: () => { if (vm.Player.IsPlaying) vm.Player.TogglePlayCommand.Execute(null); }));
         };
     }
+
+    private void OnShowPlayingTapped(object? sender, TappedEventArgs e) => Vm.ShowPlaying();
+
+    // ---------- Proprietà ed eliminazione ----------
+
+    private async Task ShowPropertiesAsync(MediaHippo.Core.Library.Track? track)
+    {
+        if (track is null) return;
+        var dialog = new TrackPropertiesWindow(Vm.Services, track);
+        await dialog.ShowDialog(this);
+        if (dialog.Saved) Vm.AfterTrackEdited();
+    }
+
+    private async void OnPropertiesClick(object? sender, RoutedEventArgs e) =>
+        await ShowPropertiesAsync((TrackGrid.SelectedItem as TrackRow)?.Track);
+
+    private async void OnDeleteClick(object? sender, RoutedEventArgs e)
+    {
+        var rows = SelectedRows();
+        if (rows.Count == 0) return;
+        // In una playlist "elimina" toglie i brani dalla playlist, senza toccare i file.
+        if (Vm.SelectedPlaylist is not null)
+        {
+            Vm.RemoveFromPlaylist(rows);
+            return;
+        }
+        var what = rows.Count == 1 ? $"il file di \"{rows[0].Title}\"" : $"i file di {rows.Count} brani";
+        var ok = await ConfirmDialog.ShowAsync(this, "Eliminare dal disco?",
+            $"Vuoi eliminare {what}? Su una scheda SD Windows non ha il Cestino, quindi i file vengono cancellati definitivamente.",
+            "Elimina");
+        if (!ok) return;
+        var error = Vm.DeleteFiles(rows);
+        if (error is not null) await ConfirmDialog.ShowAsync(this, "Eliminazione non completa", error, null);
+    }
+
+    // ---------- Barra strumenti ----------
+
+    /// <summary>Crea i pulsanti della barra strumenti scelti nelle Impostazioni.</summary>
+    private void BuildToolbar()
+    {
+        Toolbar.Children.Clear();
+        foreach (var id in Vm.Services.Settings.ToolbarButtons)
+        {
+            if (ToolbarActions.Find(id) is not { } action) continue;
+            var icon = new StrokeIcon { Width = 17, Height = 17 };
+            if (this.TryFindResource(action.IconKey, out var geometry) && geometry is Avalonia.Media.Geometry g) icon.Data = g;
+            if (id == "rate-playing-5") icon.Filled = true;
+            var button = new Button { Classes = { "icon" }, Width = 38, Height = 38, Content = icon };
+            ToolTip.SetTip(button, action.Label);
+            Avalonia.Automation.AutomationProperties.SetName(button, action.Label);
+            button.Click += (_, _) => RunToolbarAction(id);
+            Toolbar.Children.Add(button);
+        }
+        ToolbarBorder.IsVisible = Toolbar.Children.Count > 0;
+    }
+
+    private async void RunToolbarAction(string id)
+    {
+        switch (id)
+        {
+            case "delete-selected": OnDeleteClick(this, new RoutedEventArgs()); break;
+            case "rate-playing-1": Vm.Player.RateCommand.Execute("1"); break;
+            case "rate-playing-5": Vm.Player.RateCommand.Execute("5"); break;
+            case "properties-playing": await ShowPropertiesAsync(Vm.Player.CurrentTrack); break;
+            case "properties-selected": await ShowPropertiesAsync((TrackGrid.SelectedItem as TrackRow)?.Track); break;
+            case "show-playing": Vm.ShowPlaying(); break;
+            case "play-next": Vm.PlayNext(SelectedRows()); break;
+            case "enqueue": Vm.Enqueue(SelectedRows()); break;
+            case "mini-player": OnMiniPlayerClick(this, new RoutedEventArgs()); break;
+        }
+    }
+
+    // ---------- Pannelli laterali ridimensionabili ----------
+
+    private const double LeftMin = 170, LeftMax = 380, RightMin = 240, RightMax = 520;
+
+    private void OnLeftPanelDrag(object? sender, VectorEventArgs e) =>
+        LeftPanel.Width = Math.Clamp(LeftPanel.Width + e.Vector.X, LeftMin, LeftMax);
+
+    private void OnRightPanelDrag(object? sender, VectorEventArgs e) =>
+        RightPanel.Width = Math.Clamp(RightPanel.Width - e.Vector.X, RightMin, RightMax);
 
     // ---------- Mini player ----------
 
@@ -138,14 +237,25 @@ public partial class MainWindow : Window
         else if (e.Key == Key.MediaPlayPause) { Vm.Player.TogglePlayCommand.Execute(null); e.Handled = true; }
         else if (e.Key == Key.MediaNextTrack) { Vm.Player.NextCommand.Execute(null); e.Handled = true; }
         else if (e.Key == Key.MediaPreviousTrack) { Vm.Player.PreviousCommand.Execute(null); e.Handled = true; }
+        else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.L) { Vm.ShowPlaying(); e.Handled = true; }
         else if (e.Key == Key.Escape && e.Source is TextBox) { Vm.SearchText = ""; e.Handled = true; }
     }
 
     private void OnTrackKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter && TrackGrid.SelectedItem is TrackRow row)
+        if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && TrackGrid.SelectedItem is TrackRow row)
         {
             Vm.PlayRow(row);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.Alt)
+        {
+            OnPropertiesClick(sender, e);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Delete && e.KeyModifiers == KeyModifiers.None)
+        {
+            OnDeleteClick(sender, e);
             e.Handled = true;
         }
         else if (e.Key >= Key.D0 && e.Key <= Key.D5 && e.KeyModifiers == KeyModifiers.Control)
@@ -283,5 +393,6 @@ public partial class MainWindow : Window
         await settings.ShowDialog(this);
         if (settings.LibraryImported) Vm.ReloadAfterImport();
         if (settings.Changed) Vm.OnSettingsChanged(settings.FoldersChanged);
+        BuildToolbar();
     }
 }

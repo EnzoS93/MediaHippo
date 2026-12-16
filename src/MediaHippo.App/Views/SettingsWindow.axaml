@@ -46,6 +46,13 @@
         </StackPanel>
       </StackPanel>
 
+      <StackPanel Spacing="6">
+        <TextBlock Text="Barra strumenti" Classes="section" />
+        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                   Text="Scegli i pulsanti da mostrare in alto a destra, accanto al titolo della vista." />
+        <StackPanel x:Name="ToolbarChoices" Spacing="2" />
+      </StackPanel>
+
       <StackPanel Spacing="8">
         <TextBlock Text="Riproduzione" Classes="section" />
         <CheckBox x:Name="GaplessBox" Content="Gapless: nessuna pausa tra un brano e l'altro" />

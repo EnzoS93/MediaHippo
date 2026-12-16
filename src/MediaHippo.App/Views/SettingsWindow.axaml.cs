@@ -23,6 +23,13 @@ public partial class SettingsWindow : Window
         GaplessBox.IsChecked = services.Settings.Gapless;
         WatchBox.IsChecked = services.Settings.WatchFolders;
         ThemeBox.SelectedIndex = services.Settings.Theme switch { "Light" => 1, "System" => 2, _ => 0 };
+        foreach (var action in ToolbarActions.All)
+            ToolbarChoices.Children.Add(new CheckBox
+            {
+                Content = action.Label,
+                Tag = action.Id,
+                IsChecked = services.Settings.ToolbarButtons.Contains(action.Id),
+            });
         RefreshFolders();
     }
 
@@ -140,6 +147,10 @@ public partial class SettingsWindow : Window
         _services.Settings.ScanThreads = (int)(ThreadsBox.Value ?? 3);
         _services.Settings.Gapless = GaplessBox.IsChecked == true;
         _services.Settings.WatchFolders = WatchBox.IsChecked == true;
+        _services.Settings.ToolbarButtons = ToolbarChoices.Children.OfType<CheckBox>()
+            .Where(c => c.IsChecked == true && c.Tag is string)
+            .Select(c => (string)c.Tag!)
+            .ToList();
         Changed = true;
         Close();
     }

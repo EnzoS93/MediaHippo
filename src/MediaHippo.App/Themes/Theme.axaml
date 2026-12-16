@@ -383,6 +383,21 @@
     <Setter Property="Background" Value="{DynamicResource MhSplitterHover}" />
   </Style>
 
+  <!-- Bordo verticale trascinabile tra i pannelli laterali e il contenuto -->
+  <Style Selector="Thumb.vdivider">
+    <Setter Property="Width" Value="8" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Cursor" Value="SizeWestEast" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Thumb.vdivider:pointerover">
+    <Setter Property="Background" Value="{DynamicResource MhSplitterHover}" />
+  </Style>
+
   <!-- Pulsanti della finestra (riduci, ingrandisci, chiudi) -->
   <Style Selector="Button.caption">
     <Setter Property="Width" Value="46" />

@@ -290,6 +290,49 @@ public sealed partial class MainViewModel : ObservableObject
         if (ActiveNav?.Kind == NavKind.Queue) RefreshTracks();
     }
 
+    // ---------- Vai al brano in riproduzione ----------
+
+    /// <summary>Chiede alla vista di selezionare e far vedere una riga della tabella.</summary>
+    public event Action<TrackRow>? RevealRequested;
+
+    /// <summary>
+    /// Mostra il brano in riproduzione nella vista attuale: se c'è già lo seleziona e ci scorre;
+    /// in una vista a gruppi apre il suo gruppo (album, artista…); altrimenti torna a "Brani".
+    /// </summary>
+    [RelayCommand]
+    public void ShowPlaying()
+    {
+        if (Player.CurrentTrack is not { } track) return;
+        var row = Tracks.FirstOrDefault(r => r.Track.Id == track.Id);
+        if (row is null && ShowGroups && ActiveNav?.Grouping is { } grouping)
+        {
+            var key = MusicLibrary.KeyOf(track, grouping);
+            var group = Groups.FirstOrDefault(g => string.Equals(g.Key, key, StringComparison.OrdinalIgnoreCase));
+            if (group is null && !string.IsNullOrEmpty(SearchText))
+            {
+                SearchText = "";
+                Refresh();
+                group = Groups.FirstOrDefault(g => string.Equals(g.Key, key, StringComparison.OrdinalIgnoreCase));
+            }
+            if (group is not null)
+            {
+                SelectedGroup = group;
+                row = Tracks.FirstOrDefault(r => r.Track.Id == track.Id);
+            }
+        }
+        if (row is null)
+        {
+            // Non è nella vista attuale: si passa a tutti i brani, senza filtro di ricerca.
+            _searchDebounce.Stop();
+            SearchText = "";
+            _searchDebounce.Stop();
+            SelectedNav = LibraryNav[0];
+            Refresh();
+            row = Tracks.FirstOrDefault(r => r.Track.Id == track.Id);
+        }
+        if (row is not null) RevealRequested?.Invoke(row);
+    }
+
     // ---------- Playlist ----------
 
     private void LoadPlaylists()
@@ -444,6 +487,45 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void CancelScan() => _scanCancellation?.Cancel();
+
+    /// <summary>Dopo una modifica di tag o valutazione dalla finestra Proprietà.</summary>
+    public void AfterTrackEdited()
+    {
+        Refresh(keepGroup: true);
+        Player.RefreshCurrentInfo();
+    }
+
+    /// <summary>
+    /// Elimina i file dei brani dal disco (nel Cestino quando Windows lo permette) e li toglie
+    /// dalla libreria. Restituisce un messaggio d'errore o null.
+    /// </summary>
+    public string? DeleteFiles(IReadOnlyList<TrackRow> rows)
+    {
+        var deleted = new List<long>();
+        var failed = 0;
+        foreach (var row in rows)
+        {
+            var path = _services.Paths.ToAbsolute(row.Track.Path);
+            try
+            {
+                if (File.Exists(path)) FileDeleter.Delete(path);
+                deleted.Add(row.Track.Id);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException)
+            {
+                failed++;
+            }
+        }
+        if (deleted.Count > 0)
+        {
+            _services.Database.DeleteTracks(deleted);
+            _services.Library.Remove(deleted);
+            UpdateCounts();
+            Refresh(keepGroup: true);
+        }
+        return failed == 0 ? null
+            : $"{failed} file non eliminati: forse sono in riproduzione, in sola lettura o usati da un altro programma.";
+    }
 
     public void ReloadAfterImport()
     {
