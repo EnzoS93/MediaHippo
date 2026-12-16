@@ -88,7 +88,6 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial bool ShowGroups { get; set; }
     [ObservableProperty] public partial bool IsScanning { get; set; }
     [ObservableProperty] public partial string ScanStatus { get; set; } = "";
-    [ObservableProperty] public partial double ScanPercent { get; set; }
     [ObservableProperty] public partial bool IsLibraryEmpty { get; set; }
     [ObservableProperty] public partial string DriveName { get; set; } = "";
     [ObservableProperty] public partial string DriveDetails { get; set; } = "";
@@ -455,7 +454,6 @@ public sealed partial class MainViewModel : ObservableObject
         _scanCancellation = new CancellationTokenSource();
         var progress = new Progress<ScanProgress>(p =>
         {
-            ScanPercent = p.FilesToRead == 0 ? 0 : p.FilesRead * 100.0 / p.FilesToRead;
             ScanStatus = p.FilesToRead == 0
                 ? $"Controllo cartelle… {p.FilesFound:N0} file"
                 : $"Lettura tag {p.FilesRead:N0} di {p.FilesToRead:N0}";
@@ -480,7 +478,6 @@ public sealed partial class MainViewModel : ObservableObject
         finally
         {
             IsScanning = false;
-            ScanPercent = 0;
             UpdateCounts();
             Refresh(keepGroup: true);
         }
