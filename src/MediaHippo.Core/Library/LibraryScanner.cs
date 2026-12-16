@@ -49,12 +49,37 @@ public sealed class LibraryScanner
     /// <summary>Chiamato quando dei brani sono stati rimossi perché i file non esistono più.</summary>
     public event Action<IReadOnlyCollection<long>>? TracksRemoved;
 
-    public async Task<ScanResult> ScanAsync(
+    /// <summary>Scansione completa delle cartelle della libreria (in forma portatile).</summary>
+    public Task<ScanResult> ScanAsync(
         IReadOnlyList<string> storedFolders,
         int readThreads,
         IProgress<ScanProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        var roots = storedFolders.Select(_paths.ToAbsolute).ToList();
+        return ScanCoreAsync(roots, missingScopeIsRemoved: false, readThreads, progress, cancellationToken);
+    }
+
+    /// <summary>
+    /// Scansione limitata ad alcune cartelle (percorsi assoluti), usata dal monitor delle cartelle.
+    /// Una cartella che non esiste più ma il cui genitore esiste viene svuotata dalla libreria;
+    /// se manca anche il genitore (SD tolta) non si tocca nulla.
+    /// </summary>
+    public Task<ScanResult> ScanScopesAsync(
+        IReadOnlyList<string> absoluteFolders,
+        int readThreads,
+        IProgress<ScanProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+        => ScanCoreAsync(absoluteFolders, missingScopeIsRemoved: true, readThreads, progress, cancellationToken);
+
+    private async Task<ScanResult> ScanCoreAsync(
+        IReadOnlyList<string> absoluteFolders,
+        bool missingScopeIsRemoved,
+        int readThreads,
+        IProgress<ScanProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        var scopes = absoluteFolders.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var clock = Stopwatch.StartNew();
         var index = _database.LoadFileIndex();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -72,9 +97,8 @@ public sealed class LibraryScanner
         {
             try
             {
-                foreach (var stored in storedFolders)
+                foreach (var root in scopes)
                 {
-                    var root = _paths.ToAbsolute(stored);
                     if (!Directory.Exists(root)) continue;
                     foreach (var folder in EnumerateFoldersInOrder(root, cancellationToken))
                     {
@@ -139,9 +163,9 @@ public sealed class LibraryScanner
 
         // File spariti dal disco: vengono tolti dalla libreria solo se la loro cartella radice è raggiungibile,
         // così una SD non inserita non svuota la libreria.
-        var reachableRoots = storedFolders
-            .Where(f => Directory.Exists(_paths.ToAbsolute(f)))
-            .Select(NormalizeStoredFolder)
+        var reachableRoots = scopes
+            .Where(f => Directory.Exists(f) || (missingScopeIsRemoved && ParentExists(f)))
+            .Select(f => NormalizeStoredFolder(_paths.ToStored(f)))
             .ToList();
         var removedIds = index
             .Where(kv => !seen.Contains(kv.Key) && reachableRoots.Any(root => kv.Key.StartsWith(root, StringComparison.OrdinalIgnoreCase)))
@@ -166,6 +190,12 @@ public sealed class LibraryScanner
             items.Clear();
             BatchSaved?.Invoke(copy);
         }
+    }
+
+    private static bool ParentExists(string folder)
+    {
+        var parent = Path.GetDirectoryName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        return parent is not null && Directory.Exists(parent);
     }
 
     private string NormalizeStoredFolder(string stored)

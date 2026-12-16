@@ -26,5 +26,7 @@
   <StreamGeometry x:Key="IconMinimize">M5,12 H19</StreamGeometry>
   <StreamGeometry x:Key="IconMaximize">M5,5 H19 V19 H5 Z</StreamGeometry>
   <StreamGeometry x:Key="IconRestore">M5,8 H16 V19 H5 Z M8,8 V5 H19 V16 H16</StreamGeometry>
+  <StreamGeometry x:Key="IconMiniPlayer">M3,5 H21 V19 H3 Z M12,12 H18 V16 H12 Z</StreamGeometry>
+  <StreamGeometry x:Key="IconExpand">M14,4 H20 V10 M20,4 L13,11 M10,20 H4 V14 M4,20 L11,13</StreamGeometry>
   <StreamGeometry x:Key="IconClose">M6,6 L18,18 M18,6 L6,18</StreamGeometry>
 </ResourceDictionary>

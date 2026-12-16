@@ -15,6 +15,9 @@ public sealed class AppSettings
 
     public bool Gapless { get; set; } = true;
 
+    /// <summary>Aggiorna la libreria da sola quando si aggiungono, cambiano o tolgono file mentre l'app è aperta.</summary>
+    public bool WatchFolders { get; set; } = true;
+
     public string? LastView { get; set; }
 
     /// <summary>Altezza della sezione copertina nel pannello "In riproduzione".</summary>

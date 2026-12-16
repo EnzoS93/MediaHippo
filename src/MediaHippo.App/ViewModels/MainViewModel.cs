@@ -16,12 +16,18 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly DispatcherTimer _libraryRefresh;
     private CancellationTokenSource? _scanCancellation;
     private TrackRow? _playingRow;
+    private readonly HashSet<string> _pendingScopes = new(StringComparer.OrdinalIgnoreCase);
 
     public MainViewModel(AppServices services)
     {
         _services = services;
         Player = new PlayerViewModel(services);
         Player.CurrentTrackChanged += OnCurrentTrackChanged;
+        services.Watcher.FoldersChanged += scopes => Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var scope in scopes) _pendingScopes.Add(scope);
+            _ = ScanPendingScopesAsync();
+        });
         Player.RatingChanged += track =>
         {
             foreach (var row in Tracks)
@@ -99,6 +105,7 @@ public sealed partial class MainViewModel : ObservableObject
                 UpdateCounts();
                 Refresh();
                 if (HasLibraryFolders) _ = ScanAsync();
+                _services.UpdateWatcher();
             });
         });
     }
@@ -393,6 +400,46 @@ public sealed partial class MainViewModel : ObservableObject
             UpdateCounts();
             Refresh(keepGroup: true);
         }
+        _ = ScanPendingScopesAsync();
+    }
+
+    /// <summary>Riscansiona solo le cartelle segnalate dal monitor, appena non c'è un'altra scansione in corso.</summary>
+    private async Task ScanPendingScopesAsync()
+    {
+        if (IsScanning || _pendingScopes.Count == 0) return;
+        var scopes = FolderWatcher.Collapse(_pendingScopes);
+        _pendingScopes.Clear();
+        IsScanning = true;
+        _scanCancellation = new CancellationTokenSource();
+        ScanStatus = "Aggiornamento cartelle modificate…";
+        var changed = false;
+        try
+        {
+            var threads = _services.Settings.ScanThreads;
+            var result = await Task.Run(() => _services.Scanner.ScanScopesAsync(scopes, threads, null, _scanCancellation.Token));
+            changed = result.Added + result.Updated + result.Removed > 0;
+            ScanStatus = result.Added + result.Updated + result.Removed == 0
+                ? "Libreria aggiornata"
+                : $"+{result.Added:N0} nuovi · {result.Updated:N0} aggiornati · {result.Removed:N0} rimossi";
+        }
+        catch (OperationCanceledException)
+        {
+            ScanStatus = "Aggiornamento interrotto";
+        }
+        catch (Exception ex)
+        {
+            ScanStatus = "Errore nell'aggiornamento: " + ex.Message;
+        }
+        finally
+        {
+            IsScanning = false;
+            if (changed)
+            {
+                UpdateCounts();
+                Refresh(keepGroup: true);
+            }
+        }
+        _ = ScanPendingScopesAsync();
     }
 
     [RelayCommand]
@@ -410,6 +457,7 @@ public sealed partial class MainViewModel : ObservableObject
         _services.Player.Engine.Gapless = _services.Settings.Gapless;
         _services.SaveSettings();
         OnPropertyChanged(nameof(HasLibraryFolders));
+        _services.UpdateWatcher();
         if (foldersChanged) _ = ScanAsync();
     }
 

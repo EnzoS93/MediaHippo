@@ -1,0 +1,63 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MediaHippo.App.ViewModels"
+        xmlns:v="using:MediaHippo.App.Views"
+        x:Class="MediaHippo.App.Views.MiniPlayerWindow"
+        x:DataType="vm:PlayerViewModel"
+        Title="MediaHippo"
+        Icon="avares://MediaHippo/Assets/mediahippo.ico"
+        Width="400" Height="104" CanResize="False"
+        Topmost="True" ShowInTaskbar="True"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent">
+
+  <Border CornerRadius="14" Background="{StaticResource MhBar}" BorderBrush="#26FFFFFF" BorderThickness="1"
+          ClipToBounds="True" PointerPressed="OnPointerPressed">
+    <Grid RowDefinitions="*,Auto">
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,12,10,8">
+        <Border Width="60" Height="60" CornerRadius="9" ClipToBounds="True" Background="#1B4B72">
+          <Panel>
+            <v:StrokeIcon Data="{StaticResource IconMusic}" Width="22" Height="22" Foreground="#66FFFFFF" IsVisible="{Binding !HasCover}" />
+            <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+          </Panel>
+        </Border>
+
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,8,0" Spacing="2">
+          <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Artist}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" />
+          <StackPanel Orientation="Horizontal" IsEnabled="{Binding HasTrack}" Margin="-4,0,0,0">
+            <Button Classes="star mini" Classes.on="{Binding Star1}" Command="{Binding RateCommand}" CommandParameter="1" Content="★" />
+            <Button Classes="star mini" Classes.on="{Binding Star2}" Command="{Binding RateCommand}" CommandParameter="2" Content="★" />
+            <Button Classes="star mini" Classes.on="{Binding Star3}" Command="{Binding RateCommand}" CommandParameter="3" Content="★" />
+            <Button Classes="star mini" Classes.on="{Binding Star4}" Command="{Binding RateCommand}" CommandParameter="4" Content="★" />
+            <Button Classes="star mini" Classes.on="{Binding Star5}" Command="{Binding RateCommand}" CommandParameter="5" Content="★" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
+          <Button Classes="icon" ToolTip.Tip="Precedente" Command="{Binding PreviousCommand}">
+            <v:StrokeIcon Data="{StaticResource IconPrevious}" Width="18" Height="18" />
+          </Button>
+          <Border Width="40" Height="40" CornerRadius="20" BoxShadow="0 4 16 0 #66FF9A4D">
+            <Button Classes="play small" ToolTip.Tip="Riproduci / Pausa" Command="{Binding TogglePlayCommand}">
+              <Panel>
+                <v:StrokeIcon Data="{StaticResource IconPause}" Width="18" Height="18" StrokeThickness="2.6" IsVisible="{Binding IsPlaying}" />
+                <v:StrokeIcon Data="{StaticResource IconPlay}" Width="18" Height="18" Filled="True" StrokeThickness="1.4" IsVisible="{Binding !IsPlaying}" Margin="2,0,0,0" />
+              </Panel>
+            </Button>
+          </Border>
+          <Button Classes="icon" ToolTip.Tip="Successivo" Command="{Binding NextCommand}">
+            <v:StrokeIcon Data="{StaticResource IconNext}" Width="18" Height="18" />
+          </Button>
+          <Button Classes="icon" ToolTip.Tip="Torna alla finestra completa" Click="OnExpandClick" Margin="4,0,0,0">
+            <v:StrokeIcon Data="{StaticResource IconExpand}" Width="15" Height="15" />
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <Slider Grid.Row="1" Classes="thin" Margin="12,0,12,6" Minimum="0" Maximum="{Binding DurationSeconds}"
+              Value="{Binding PositionSeconds}" />
+    </Grid>
+  </Border>
+</Window>

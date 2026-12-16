@@ -69,6 +69,9 @@
                     Command="{Binding ScanCommand}" IsVisible="{Binding !IsScanning}">
               <v:StrokeIcon Data="{StaticResource IconRefresh}" Width="16" Height="16" />
             </Button>
+            <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="Mini player" Click="OnMiniPlayerClick">
+              <v:StrokeIcon Data="{StaticResource IconMiniPlayer}" Width="16" Height="16" />
+            </Button>
             <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="Impostazioni" Click="OnSettingsClick">
               <v:StrokeIcon Data="{StaticResource IconSliders}" Width="16" Height="16" />
             </Button>

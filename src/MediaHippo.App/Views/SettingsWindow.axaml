@@ -36,6 +36,7 @@
       <StackPanel Spacing="8">
         <TextBlock Text="Riproduzione" Classes="section" />
         <CheckBox x:Name="GaplessBox" Content="Gapless: nessuna pausa tra un brano e l'altro" />
+        <CheckBox x:Name="WatchBox" Content="Aggiorna la libreria da sola quando cambiano i file nelle cartelle" />
       </StackPanel>
 
       <StackPanel Spacing="8">

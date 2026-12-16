@@ -5,6 +5,7 @@ using Avalonia.VisualTree;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using MediaHippo.App.Services;
 using MediaHippo.App.ViewModels;
 
 namespace MediaHippo.App.Views;
@@ -29,6 +30,54 @@ public partial class MainWindow : Window
         {
             if (e.Property == WindowStateProperty) UpdateMaximizeIcon();
         };
+        Opened += (_, _) =>
+        {
+            if (DataContext is not MainViewModel vm) return;
+            GlobalMediaKeys.Attach(this, new GlobalMediaKeys.Actions(
+                PlayPause: () => vm.Player.TogglePlayCommand.Execute(null),
+                Next: () => vm.Player.NextCommand.Execute(null),
+                Previous: () => vm.Player.PreviousCommand.Execute(null),
+                Stop: () => { if (vm.Player.IsPlaying) vm.Player.TogglePlayCommand.Execute(null); }));
+        };
+    }
+
+    // ---------- Mini player ----------
+
+    private MiniPlayerWindow? _mini;
+    private bool _closingMini;
+
+    private void OnMiniPlayerClick(object? sender, RoutedEventArgs e)
+    {
+        if (_mini is null)
+        {
+            _mini = new MiniPlayerWindow { DataContext = Vm.Player };
+            _mini.ExpandRequested += (_, _) => ShowFullWindow();
+            // Chiudere il mini player (anche dalla barra delle applicazioni) riporta alla finestra completa.
+            _mini.Closing += (_, args) =>
+            {
+                if (_closingMini) return;
+                args.Cancel = true;
+                ShowFullWindow();
+            };
+            _mini.PlaceBottomRight(Screens.ScreenFromWindow(this) ?? Screens.Primary);
+        }
+        _mini.Show();
+        Hide();
+    }
+
+    private void ShowFullWindow()
+    {
+        _mini?.Hide();
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _closingMini = true;
+        _mini?.Close();
+        base.OnClosed(e);
     }
 
     // ---------- Barra del titolo ----------

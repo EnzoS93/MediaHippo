@@ -21,6 +21,7 @@ public partial class SettingsWindow : Window
         _folders = [.. services.Settings.LibraryFolders];
         ThreadsBox.Value = services.Settings.ScanThreads;
         GaplessBox.IsChecked = services.Settings.Gapless;
+        WatchBox.IsChecked = services.Settings.WatchFolders;
         RefreshFolders();
     }
 
@@ -128,6 +129,7 @@ public partial class SettingsWindow : Window
         _services.Settings.LibraryFolders = _folders;
         _services.Settings.ScanThreads = (int)(ThreadsBox.Value ?? 3);
         _services.Settings.Gapless = GaplessBox.IsChecked == true;
+        _services.Settings.WatchFolders = WatchBox.IsChecked == true;
         Changed = true;
         Close();
     }

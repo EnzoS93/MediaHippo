@@ -10,7 +10,7 @@ namespace MediaHippo.App.Services;
 public sealed class AppServices : IDisposable
 {
     private AppServices(PortablePaths paths, AppSettings settings, LibraryDatabase database,
-        MusicLibrary library, LibraryScanner scanner, Player player)
+        MusicLibrary library, LibraryScanner scanner, Player player, FolderWatcher watcher)
     {
         Paths = paths;
         Settings = settings;
@@ -18,6 +18,7 @@ public sealed class AppServices : IDisposable
         Library = library;
         Scanner = scanner;
         Player = player;
+        Watcher = watcher;
     }
 
     public PortablePaths Paths { get; }
@@ -26,6 +27,7 @@ public sealed class AppServices : IDisposable
     public MusicLibrary Library { get; }
     public LibraryScanner Scanner { get; }
     public Player Player { get; }
+    public FolderWatcher Watcher { get; }
 
     public static AppServices Create()
     {
@@ -43,13 +45,19 @@ public sealed class AppServices : IDisposable
             Gapless = settings.Gapless,
         };
         var player = new Player(engine, library, paths);
-        return new AppServices(paths, settings, database, library, scanner, player);
+        return new AppServices(paths, settings, database, library, scanner, player, new FolderWatcher());
     }
 
     public void SaveSettings() => Settings.Save(Paths.SettingsPath);
 
+    /// <summary>Allinea il monitor alle cartelle e all'opzione nelle impostazioni.</summary>
+    public void UpdateWatcher() => Watcher.SetRoots(Settings.WatchFolders
+        ? Settings.LibraryFolders.Select(Paths.ToAbsolute)
+        : []);
+
     public void Dispose()
     {
+        Watcher.Dispose();
         Player.Dispose();
         Database.Dispose();
     }

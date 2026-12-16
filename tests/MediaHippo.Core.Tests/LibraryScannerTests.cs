@@ -90,4 +90,67 @@ public sealed class LibraryScannerTests : IDisposable
         Assert.Equal(2, library.GetGroups(LibraryGrouping.Folder).Count);
         Assert.Single(library.Query("02"));
     }
+
+    [Fact]
+    public async Task ScopedScanAddsAndRemovesOnlyInsideScope()
+    {
+        using var db = LibraryDatabase.InMemory();
+        var scanner = new LibraryScanner(db, _paths, new FakeTagReader());
+        await scanner.ScanAsync([_paths.ToStored(_music)], 2);
+
+        var album = Path.Combine(_music, "C");
+        Directory.CreateDirectory(album);
+        File.WriteAllText(Path.Combine(album, "01.mp3"), "x");
+        File.WriteAllText(Path.Combine(album, "02.mp3"), "x");
+        var added = await scanner.ScanScopesAsync([album], 2);
+        Assert.Equal(2, added.Added);
+        Assert.Equal(5, db.CountTracks());
+
+        // Cartella cancellata: i suoi brani spariscono, gli altri restano.
+        Directory.Delete(Path.Combine(_music, "A"), recursive: true);
+        var removed = await scanner.ScanScopesAsync([Path.Combine(_music, "A")], 2);
+        Assert.Equal(2, removed.Removed);
+        Assert.Equal(3, db.CountTracks());
+
+        // SD tolta: cartella e genitore mancano, nulla viene rimosso.
+        var gone = await scanner.ScanScopesAsync([Path.Combine(_root, "NonInserita", "Album")], 2);
+        Assert.Equal(0, gone.Removed);
+        Assert.Equal(3, db.CountTracks());
+    }
+
+    [Fact]
+    public void WatcherScopesAndCollapse()
+    {
+        var file = Path.Combine(_music, "B", "01.ogg");
+        Assert.Equal(Path.Combine(_music, "B"), FolderWatcher.ScopeFor(_music, file));
+        Assert.Null(FolderWatcher.ScopeFor(_music, Path.Combine(_music, "B", "cover.jpg")));
+        Assert.Equal(Path.Combine(_music, "A"), FolderWatcher.ScopeFor(_music, Path.Combine(_music, "A")));
+        Assert.Equal(Path.Combine(_music, "Sparita"), FolderWatcher.ScopeFor(_music, Path.Combine(_music, "Sparita")));
+
+        var collapsed = FolderWatcher.Collapse([Path.Combine(_music, "A", "CD1"), Path.Combine(_music, "A"), Path.Combine(_music, "B")]);
+        Assert.Equal(2, collapsed.Count);
+        Assert.Contains(Path.Combine(_music, "A"), collapsed);
+    }
+
+    [Fact]
+    public async Task WatcherReportsNewAlbum()
+    {
+        using var watcher = new FolderWatcher(TimeSpan.FromMilliseconds(300));
+        var album = Path.Combine(_music, "Nuovo");
+        var reported = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Gli eventi possono arrivare in più gruppi: si aspetta quello che contiene il nuovo album.
+        watcher.FoldersChanged += f =>
+        {
+            if (f.Any(x => x.Equals(album, StringComparison.OrdinalIgnoreCase) || album.StartsWith(x, StringComparison.OrdinalIgnoreCase)))
+                reported.TrySetResult(f);
+        };
+        watcher.SetRoots([_music]);
+
+        Directory.CreateDirectory(album);
+        File.WriteAllText(Path.Combine(album, "01.mp3"), "x");
+
+        var done = await Task.WhenAny(reported.Task, Task.Delay(TimeSpan.FromSeconds(10)));
+        Assert.Same(reported.Task, done);
+        Assert.NotEmpty(await reported.Task);
+    }
 }
