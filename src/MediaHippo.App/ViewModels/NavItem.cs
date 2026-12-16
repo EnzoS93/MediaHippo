@@ -9,6 +9,7 @@ public enum NavKind
     AllTracks,
     Grouped,
     Playlist,
+    Duplicates,
     Queue,
 }
 

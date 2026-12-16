@@ -291,13 +291,20 @@
                   <TextBlock Text="Riproduci tutto" />
                 </StackPanel>
               </Button>
-              <Button Classes="pill cmd" Command="{Binding PlayShuffledCommand}" ToolTip.Tip="Riproduci tutti i brani della vista in ordine casuale">
+              <Button Classes="pill cmd" Command="{Binding PlayShuffledCommand}" IsVisible="{Binding !IsDuplicatesView}" ToolTip.Tip="Riproduci tutti i brani della vista in ordine casuale">
                 <StackPanel Orientation="Horizontal" Spacing="7">
                   <v:StrokeIcon Data="{StaticResource IconShuffle}" Width="15" Height="15" />
                   <TextBlock Text="Riproduci casuale" />
                 </StackPanel>
               </Button>
-              <Button Classes="pill cmd" Command="{Binding EnqueueAllCommand}" IsVisible="{Binding !IsQueueView}"
+              <Button Classes="pill cmd" Command="{Binding SelectWorseDuplicatesCommand}" IsVisible="{Binding IsDuplicatesView}"
+                      ToolTip.Tip="In ogni gruppo tiene la copia migliore (senza perdita, bitrate più alto) e seleziona le altre. Poi premi Canc per eliminarle.">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <v:StrokeIcon Data="{StaticResource IconDuplicates}" Width="15" Height="15" />
+                  <TextBlock Text="Seleziona le copie da eliminare" />
+                </StackPanel>
+              </Button>
+              <Button Classes="pill cmd" Command="{Binding EnqueueAllCommand}" IsVisible="{Binding ShowEnqueueAll}"
                       ToolTip.Tip="Aggiungi in fondo alla coda tutti i brani della vista">
                 <StackPanel Orientation="Horizontal" Spacing="7">
                   <v:StrokeIcon Data="{StaticResource IconPlus}" Width="15" Height="15" />

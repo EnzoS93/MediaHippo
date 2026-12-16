@@ -42,6 +42,7 @@ public sealed partial class MainViewModel : ObservableObject
             new NavItem("Generi", Icon("IconTag"), NavKind.Grouped, LibraryGrouping.Genre),
             new NavItem("Anni", Icon("IconCalendar"), NavKind.Grouped, LibraryGrouping.Year),
             new NavItem("Cartelle", Icon("IconFolder"), NavKind.Grouped, LibraryGrouping.Folder),
+            new NavItem("Duplicati", Icon("IconDuplicates"), NavKind.Duplicates),
             new NavItem("Coda", Icon("IconQueue"), NavKind.Queue),
         ];
 
@@ -84,7 +85,9 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial bool HasTracks { get; set; }
 
     /// <summary>La vista attuale è la coda: lì "Aggiungi alla coda" non ha senso.</summary>
-    [ObservableProperty] public partial bool IsQueueView { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEnqueueAll))]
+    public partial bool IsQueueView { get; set; }
     [ObservableProperty] public partial bool ShowGroups { get; set; }
     [ObservableProperty] public partial bool IsScanning { get; set; }
     [ObservableProperty] public partial string ScanStatus { get; set; } = "";
@@ -176,6 +179,8 @@ public sealed partial class MainViewModel : ObservableObject
         var nav = ActiveNav;
         if (nav is null) return;
         List<Track> tracks;
+        List<int>? groupNumbers = null;
+        _duplicateGroups = [];
         switch (nav.Kind)
         {
             case NavKind.Grouped when nav.Grouping is { } grouping:
@@ -192,6 +197,24 @@ public sealed partial class MainViewModel : ObservableObject
                     tracks = tracks.Where(t => hits.Contains(t.Id)).ToList();
                 }
                 break;
+            case NavKind.Duplicates:
+            {
+                // Tutti i gruppi di doppioni, uno dopo l'altro: il "#" è il numero del gruppo.
+                var all = _services.Library.Query(SearchText);
+                _duplicateGroups = DuplicateFinder.Find(all);
+                tracks = [];
+                groupNumbers = [];
+                for (var g = 0; g < _duplicateGroups.Count; g++)
+                {
+                    foreach (var t in _duplicateGroups[g].Tracks.OrderByDescending(t => ReferenceEquals(t, _duplicateGroups[g].Best)))
+                    {
+                        tracks.Add(t);
+                        groupNumbers.Add(g + 1);
+                    }
+                }
+                nav.Count = _duplicateGroups.Count.ToString("N0");
+                break;
+            }
             case NavKind.Queue:
                 tracks = [.. _services.Player.Queue.Items];
                 break;
@@ -206,7 +229,7 @@ public sealed partial class MainViewModel : ObservableObject
         var rows = new List<TrackRow>(tracks.Count);
         for (var i = 0; i < tracks.Count; i++)
         {
-            var row = new TrackRow(tracks[i], i + 1, sources);
+            var row = new TrackRow(tracks[i], groupNumbers?[i] ?? i + 1, sources);
             if (current is not null && tracks[i].Id == current.Id)
             {
                 row.IsPlaying = true;
@@ -225,6 +248,35 @@ public sealed partial class MainViewModel : ObservableObject
         IsLibraryEmpty = _services.Library.Count == 0 && !IsScanning;
         HasTracks = tracks.Count > 0;
         IsQueueView = ActiveNav?.Kind == NavKind.Queue;
+        IsDuplicatesView = ActiveNav?.Kind == NavKind.Duplicates;
+        if (IsDuplicatesView)
+            Summary = _duplicateGroups.Count == 0 ? "Nessun doppione trovato"
+                : $"{_duplicateGroups.Count:N0} " + (_duplicateGroups.Count == 1 ? "gruppo" : "gruppi") + $" · {tracks.Count:N0} brani";
+    }
+
+    // ---------- Duplicati ----------
+
+    private List<DuplicateGroup> _duplicateGroups = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEnqueueAll))]
+    public partial bool IsDuplicatesView { get; set; }
+
+    public bool ShowEnqueueAll => !IsQueueView && !IsDuplicatesView;
+
+    /// <summary>Chiede alla vista di selezionare queste righe.</summary>
+    public event Action<IReadOnlyList<TrackRow>>? SelectRowsRequested;
+
+    /// <summary>
+    /// Seleziona in ogni gruppo le copie peggiori, tenendo quella consigliata
+    /// (senza perdita, bitrate più alto, con copertina, voto e ascolti).
+    /// </summary>
+    [RelayCommand]
+    public void SelectWorseDuplicates()
+    {
+        var worse = _duplicateGroups.SelectMany(g => g.Worse).Select(t => t.Id).ToHashSet();
+        var rows = Tracks.Where(r => worse.Contains(r.Track.Id)).ToList();
+        if (rows.Count > 0) SelectRowsRequested?.Invoke(rows);
     }
 
     private void UpdateCounts()

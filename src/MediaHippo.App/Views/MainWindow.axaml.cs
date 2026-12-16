@@ -56,6 +56,13 @@ public partial class MainWindow : Window
                 TrackGrid.ScrollIntoView(row, null);
                 TrackGrid.Focus();
             };
+            vm.SelectRowsRequested += rows =>
+            {
+                TrackGrid.SelectedItems.Clear();
+                foreach (var row in rows) TrackGrid.SelectedItems.Add(row);
+                TrackGrid.ScrollIntoView(rows[0], null);
+                TrackGrid.Focus();
+            };
             GlobalMediaKeys.Attach(this, new GlobalMediaKeys.Actions(
                 PlayPause: () => vm.Player.TogglePlayCommand.Execute(null),
                 Next: () => vm.Player.NextCommand.Execute(null),
