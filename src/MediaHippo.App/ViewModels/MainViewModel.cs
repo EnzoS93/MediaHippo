@@ -79,6 +79,12 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial string SearchText { get; set; } = "";
     [ObservableProperty] public partial string Heading { get; set; } = "Brani";
     [ObservableProperty] public partial string Summary { get; set; } = "";
+
+    /// <summary>La vista attuale contiene almeno un brano (abilita i comandi sotto il titolo).</summary>
+    [ObservableProperty] public partial bool HasTracks { get; set; }
+
+    /// <summary>La vista attuale è la coda: lì "Aggiungi alla coda" non ha senso.</summary>
+    [ObservableProperty] public partial bool IsQueueView { get; set; }
     [ObservableProperty] public partial bool ShowGroups { get; set; }
     [ObservableProperty] public partial bool IsScanning { get; set; }
     [ObservableProperty] public partial string ScanStatus { get; set; } = "";
@@ -214,6 +220,8 @@ public sealed partial class MainViewModel : ObservableObject
         Summary = tracks.Count == 0 ? "Nessun brano"
             : count + " · " + (hours >= 1.5 ? $"{hours:N0} ore" : minutes == 1 ? "1 minuto" : $"{minutes:N0} minuti");
         IsLibraryEmpty = _services.Library.Count == 0 && !IsScanning;
+        HasTracks = tracks.Count > 0;
+        IsQueueView = ActiveNav?.Kind == NavKind.Queue;
     }
 
     private void UpdateCounts()
@@ -261,6 +269,38 @@ public sealed partial class MainViewModel : ObservableObject
             Task.Run(() => _services.Player.PlayQueueItem(index));
         else
             Task.Run(() => _services.Player.PlayTracks(tracks, index));
+    }
+
+    /// <summary>Riproduce tutti i brani della vista, in ordine, dal primo.</summary>
+    [RelayCommand]
+    public void PlayAll() => PlayView(shuffle: false);
+
+    /// <summary>Riproduce tutti i brani della vista in ordine casuale.</summary>
+    [RelayCommand]
+    public void PlayShuffled() => PlayView(shuffle: true);
+
+    /// <summary>Aggiunge in fondo alla coda tutti i brani della vista.</summary>
+    [RelayCommand]
+    public void EnqueueAll()
+    {
+        if (Tracks.Count == 0 || ActiveNav?.Kind == NavKind.Queue) return;
+        Enqueue(Tracks);
+    }
+
+    private void PlayView(bool shuffle)
+    {
+        var list = Tracks;
+        if (list.Count == 0) return;
+        Player.Shuffle = shuffle;
+        if (ActiveNav?.Kind == NavKind.Queue)
+        {
+            var start = shuffle ? Random.Shared.Next(list.Count) : 0;
+            Task.Run(() => _services.Player.PlayQueueItem(start));
+            return;
+        }
+        var tracks = list.Select(r => r.Track).ToList();
+        var index = shuffle ? Random.Shared.Next(tracks.Count) : 0;
+        Task.Run(() => _services.Player.PlayTracks(tracks, index));
     }
 
     public void PlayNext(IEnumerable<TrackRow> rows) => _services.Player.PlayNext(rows.Select(r => r.Track).ToList());

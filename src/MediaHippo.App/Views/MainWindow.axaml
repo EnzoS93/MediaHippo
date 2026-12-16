@@ -271,13 +271,37 @@
       <!-- Contenuto centrale -->
       <Grid RowDefinitions="Auto,*" Margin="0,22,0,0">
         <Grid ColumnDefinitions="*,Auto" Margin="24,0">
-          <StackPanel Orientation="Horizontal" Spacing="14">
-            <TextBlock Text="{Binding Heading}" Classes="h1" />
-            <TextBlock Text="{Binding Summary}" FontSize="13" Classes="muted" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+          <StackPanel Spacing="12">
+            <StackPanel Orientation="Horizontal" Spacing="14">
+              <TextBlock Text="{Binding Heading}" Classes="h1" />
+              <TextBlock Text="{Binding Summary}" FontSize="13" Classes="muted" VerticalAlignment="Bottom" Margin="0,0,0,4" />
+            </StackPanel>
+            <!-- Comandi principali della vista -->
+            <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding HasTracks}">
+              <Button Classes="accent cmd" Command="{Binding PlayAllCommand}" ToolTip.Tip="Riproduci tutti i brani della vista, in ordine">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <PathIcon Data="{StaticResource IconPlay}" Width="12" Height="12" />
+                  <TextBlock Text="Riproduci tutto" />
+                </StackPanel>
+              </Button>
+              <Button Classes="pill cmd" Command="{Binding PlayShuffledCommand}" ToolTip.Tip="Riproduci tutti i brani della vista in ordine casuale">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <v:StrokeIcon Data="{StaticResource IconShuffle}" Width="15" Height="15" />
+                  <TextBlock Text="Riproduci casuale" />
+                </StackPanel>
+              </Button>
+              <Button Classes="pill cmd" Command="{Binding EnqueueAllCommand}" IsVisible="{Binding !IsQueueView}"
+                      ToolTip.Tip="Aggiungi in fondo alla coda tutti i brani della vista">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <v:StrokeIcon Data="{StaticResource IconPlus}" Width="15" Height="15" />
+                  <TextBlock Text="Aggiungi alla coda" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
           </StackPanel>
           <!-- Barra strumenti: i pulsanti si scelgono in Impostazioni -->
           <Border Grid.Column="1" x:Name="ToolbarBorder" CornerRadius="12" Background="{DynamicResource MhPanelStrong}"
-                  BorderBrush="{DynamicResource MhHairline}" BorderThickness="1" Padding="4,0" VerticalAlignment="Center">
+                  BorderBrush="{DynamicResource MhHairline}" BorderThickness="1" Padding="4,0" VerticalAlignment="Top">
             <StackPanel x:Name="Toolbar" Orientation="Horizontal" Spacing="0" />
           </Border>
         </Grid>

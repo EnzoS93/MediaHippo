@@ -221,6 +221,21 @@
     <Setter Property="Foreground" Value="{DynamicResource MhOnAccent}" />
   </Style>
 
+  <!-- Comandi sotto il titolo della vista -->
+  <Style Selector="Button.cmd">
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.pill.cmd:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource MhHover}" />
+    <Setter Property="Foreground" Value="{DynamicResource MhText}" />
+  </Style>
+  <Style Selector="Button.cmd:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
   <!-- Barra di ricerca -->
   <Style Selector="TextBox.search">
     <Setter Property="Background" Value="{DynamicResource MhFieldBackground}" />
