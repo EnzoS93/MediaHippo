@@ -31,6 +31,20 @@ public partial class SettingsWindow : Window
                 IsChecked = services.Settings.ToolbarButtons.Contains(action.Id),
             });
         RefreshFolders();
+
+        var version = typeof(SettingsWindow).Assembly.GetName().Version;
+        VersionText.Text = version is null ? "" : $"Versione {version.Major}.{version.Minor}.{version.Build}";
+        DataFolderText.Text = services.Paths.DataDirectory;
+        LibraryStatsText.Text = $"{services.Library.Count:N0} brani in libreria";
+        SectionList.SelectedIndex = 0;
+    }
+
+    /// <summary>Mostra solo il pannello della sezione scelta a sinistra.</summary>
+    private void OnSectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (SectionList.SelectedItem is not ListBoxItem { Tag: string panelName }) return;
+        foreach (var panel in new Control[] { LibraryPanel, AppearancePanel, ToolbarPanel, PlaybackPanel, ImportPanel, AboutPanel })
+            panel.IsVisible = panel.Name == panelName;
     }
 
     public bool Changed { get; private set; }

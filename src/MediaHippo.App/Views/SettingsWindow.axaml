@@ -1,76 +1,158 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="using:MediaHippo.App.Views"
         x:Class="MediaHippo.App.Views.SettingsWindow"
         Title="Impostazioni"
-        Width="560" Height="780" CanResize="False"
+        Width="820" Height="580" CanResize="False"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource MhBackground}">
-  <DockPanel Margin="24">
-    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
-      <Button Classes="accent" Content="Fatto" IsDefault="True" Click="OnCloseClick" />
-    </StackPanel>
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Spacing="18" Margin="0,0,8,0">
-      <TextBlock Text="Impostazioni" Classes="h1" FontSize="26" />
-
-      <StackPanel Spacing="8">
-        <TextBlock Text="Cartelle musicali" Classes="section" />
-        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                   Text="Le cartelle sulla stessa unità di MediaHippo vengono salvate senza lettera di unità, così funzionano anche se Windows assegna alla scheda una lettera diversa." />
-        <ListBox x:Name="FolderList" Classes="groups" Height="150" Background="{DynamicResource MhListBackground}" CornerRadius="10" />
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button Classes="pill" Content="Aggiungi cartella…" Click="OnAddFolderClick" />
-          <Button Classes="pill" Content="Rimuovi" Click="OnRemoveFolderClick" />
-        </StackPanel>
+  <Grid ColumnDefinitions="210,*">
+    <!-- Sezioni -->
+    <Border Background="{DynamicResource MhPanel}" BorderBrush="{DynamicResource MhDivider}" BorderThickness="0,0,1,0">
+      <StackPanel Margin="14,24,14,14" Spacing="14">
+        <TextBlock Text="Impostazioni" Classes="h1" FontSize="22" Margin="8,0,0,0" />
+        <ListBox x:Name="SectionList" Classes="nav" SelectionChanged="OnSectionChanged">
+          <ListBoxItem Tag="LibraryPanel">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <v:StrokeIcon Data="{StaticResource IconFolder}" Width="16" Height="16" Opacity="0.85" />
+              <TextBlock Text="Libreria" FontSize="13.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </ListBoxItem>
+          <ListBoxItem Tag="AppearancePanel">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <v:StrokeIcon Data="{StaticResource IconSliders}" Width="16" Height="16" Opacity="0.85" />
+              <TextBlock Text="Aspetto" FontSize="13.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </ListBoxItem>
+          <ListBoxItem Tag="ToolbarPanel">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <v:StrokeIcon Data="{StaticResource IconStar}" Width="16" Height="16" Opacity="0.85" />
+              <TextBlock Text="Barra strumenti" FontSize="13.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </ListBoxItem>
+          <ListBoxItem Tag="PlaybackPanel">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <v:StrokeIcon Data="{StaticResource IconPlay}" Width="16" Height="16" Opacity="0.85" />
+              <TextBlock Text="Riproduzione" FontSize="13.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </ListBoxItem>
+          <ListBoxItem Tag="ImportPanel">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <v:StrokeIcon Data="{StaticResource IconDuplicates}" Width="16" Height="16" Opacity="0.85" />
+              <TextBlock Text="Importa" FontSize="13.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </ListBoxItem>
+          <ListBoxItem Tag="AboutPanel">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <v:StrokeIcon Data="{StaticResource IconInfo}" Width="16" Height="16" Opacity="0.85" />
+              <TextBlock Text="Informazioni" FontSize="13.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </ListBoxItem>
+        </ListBox>
       </StackPanel>
+    </Border>
 
-      <StackPanel Spacing="8">
-        <TextBlock Text="Scansione" Classes="section" />
-        <StackPanel Orientation="Horizontal" Spacing="10">
-          <TextBlock Text="File letti in parallelo" VerticalAlignment="Center" />
-          <NumericUpDown x:Name="ThreadsBox" Minimum="1" Maximum="16" Increment="1" FormatString="0" Width="130" />
-        </StackPanel>
-        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                   Text="Su scheda SD 2–4 è il valore più veloce. Su SSD puoi salire a 8." />
+    <DockPanel Grid.Column="1" Margin="28,24,24,20">
+      <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
+        <Button Classes="accent" Content="Fatto" IsDefault="True" Click="OnCloseClick" />
       </StackPanel>
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Panel Margin="0,0,8,0">
+          <Panel.Styles>
+            <Style Selector="TextBlock.title">
+              <Setter Property="FontSize" Value="20" />
+              <Setter Property="FontWeight" Value="Bold" />
+              <Setter Property="Margin" Value="0,0,0,4" />
+            </Style>
+          </Panel.Styles>
 
-      <StackPanel Spacing="8">
-        <TextBlock Text="Aspetto" Classes="section" />
-        <StackPanel Orientation="Horizontal" Spacing="12">
-          <TextBlock Text="Tema" VerticalAlignment="Center" />
-          <ComboBox x:Name="ThemeBox" Width="200" SelectionChanged="OnThemeChanged">
-            <ComboBoxItem Content="Vetro scuro" Tag="Dark" />
-            <ComboBoxItem Content="Vetro chiaro" Tag="Light" />
-            <ComboBoxItem Content="Come Windows" Tag="System" />
-          </ComboBox>
-        </StackPanel>
-      </StackPanel>
+          <!-- Libreria -->
+          <StackPanel x:Name="LibraryPanel" Spacing="18">
+            <TextBlock Text="Libreria" Classes="title" />
+            <StackPanel Spacing="8">
+              <TextBlock Text="Cartelle musicali" Classes="section" />
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                         Text="Le cartelle sulla stessa unità di MediaHippo vengono salvate senza lettera di unità, così funzionano anche se Windows assegna alla scheda una lettera diversa." />
+              <ListBox x:Name="FolderList" Classes="groups" Height="170" Background="{DynamicResource MhListBackground}" CornerRadius="10" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="pill" Content="Aggiungi cartella…" Click="OnAddFolderClick" />
+                <Button Classes="pill" Content="Rimuovi" Click="OnRemoveFolderClick" />
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Spacing="8">
+              <TextBlock Text="Scansione" Classes="section" />
+              <CheckBox x:Name="WatchBox" Content="Aggiorna la libreria da sola quando cambiano i file nelle cartelle" />
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Text="File letti in parallelo" VerticalAlignment="Center" />
+                <NumericUpDown x:Name="ThreadsBox" Minimum="1" Maximum="16" Increment="1" FormatString="0" Width="130" />
+              </StackPanel>
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                         Text="Su scheda SD 2–4 è il valore più veloce. Su SSD puoi salire a 8." />
+            </StackPanel>
+          </StackPanel>
 
-      <StackPanel Spacing="6">
-        <TextBlock Text="Barra strumenti" Classes="section" />
-        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                   Text="Scegli i pulsanti da mostrare in alto a destra, accanto al titolo della vista." />
-        <StackPanel x:Name="ToolbarChoices" Spacing="2" />
-      </StackPanel>
+          <!-- Aspetto -->
+          <StackPanel x:Name="AppearancePanel" Spacing="18" IsVisible="False">
+            <TextBlock Text="Aspetto" Classes="title" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <TextBlock Text="Tema" VerticalAlignment="Center" />
+              <ComboBox x:Name="ThemeBox" Width="200" SelectionChanged="OnThemeChanged">
+                <ComboBoxItem Content="Vetro scuro" Tag="Dark" />
+                <ComboBoxItem Content="Vetro chiaro" Tag="Light" />
+                <ComboBoxItem Content="Come Windows" Tag="System" />
+              </ComboBox>
+            </StackPanel>
+            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                       Text="Il tema cambia subito. «Come Windows» segue il tema chiaro o scuro scelto nelle impostazioni di Windows." />
+          </StackPanel>
 
-      <StackPanel Spacing="8">
-        <TextBlock Text="Riproduzione" Classes="section" />
-        <CheckBox x:Name="GaplessBox" Content="Gapless: nessuna pausa tra un brano e l'altro" />
-        <CheckBox x:Name="WatchBox" Content="Aggiorna la libreria da sola quando cambiano i file nelle cartelle" />
-      </StackPanel>
+          <!-- Barra strumenti -->
+          <StackPanel x:Name="ToolbarPanel" Spacing="10" IsVisible="False">
+            <TextBlock Text="Barra strumenti" Classes="title" />
+            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                       Text="Scegli i pulsanti da mostrare in alto a destra, accanto al titolo della vista." />
+            <StackPanel x:Name="ToolbarChoices" Spacing="2" />
+          </StackPanel>
 
-      <StackPanel Spacing="8">
-        <TextBlock Text="Importa da MediaMonkey" Classes="section" />
-        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                   Text="Porta in MediaHippo valutazioni, ascolti, date e playlist dal database di MediaMonkey (MM5.DB o MM.DB). Fallo dopo la prima scansione. Il database di MediaMonkey viene solo letto." />
-        <CheckBox x:Name="MmTagsBox" Content="Sovrascrivi anche titolo, artisti, album, genere e anno" />
-        <StackPanel Orientation="Horizontal" Spacing="10">
-          <Button x:Name="MmImportButton" Classes="pill" Content="Scegli database e importa…" Click="OnImportMediaMonkeyClick" />
-          <ProgressBar x:Name="MmProgress" IsIndeterminate="True" Width="80" IsVisible="False" VerticalAlignment="Center" />
-        </StackPanel>
-        <TextBlock x:Name="MmResult" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MhAccentLight}" />
-      </StackPanel>
-    </StackPanel>
-    </ScrollViewer>
-  </DockPanel>
+          <!-- Riproduzione -->
+          <StackPanel x:Name="PlaybackPanel" Spacing="14" IsVisible="False">
+            <TextBlock Text="Riproduzione" Classes="title" />
+            <CheckBox x:Name="GaplessBox" Content="Gapless: nessuna pausa tra un brano e l'altro" />
+          </StackPanel>
+
+          <!-- Importa -->
+          <StackPanel x:Name="ImportPanel" Spacing="10" IsVisible="False">
+            <TextBlock Text="Importa da MediaMonkey" Classes="title" />
+            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                       Text="Porta in MediaHippo valutazioni, ascolti, date e playlist dal database di MediaMonkey (MM5.DB o MM.DB). Fallo dopo la prima scansione. Il database di MediaMonkey viene solo letto." />
+            <CheckBox x:Name="MmTagsBox" Content="Sovrascrivi anche titolo, artisti, album, genere e anno" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button x:Name="MmImportButton" Classes="pill" Content="Scegli database e importa…" Click="OnImportMediaMonkeyClick" />
+              <ProgressBar x:Name="MmProgress" IsIndeterminate="True" Width="80" IsVisible="False" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock x:Name="MmResult" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource MhAccentLight}" />
+          </StackPanel>
+
+          <!-- Informazioni -->
+          <StackPanel x:Name="AboutPanel" Spacing="14" IsVisible="False">
+            <TextBlock Text="Informazioni" Classes="title" />
+            <StackPanel Orientation="Horizontal" Spacing="14">
+              <Image Source="avares://MediaHippo/Assets/mediahippo-logo.png" Width="56" Height="56" />
+              <StackPanel VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="MediaHippo" FontSize="18" FontWeight="Bold" />
+                <TextBlock x:Name="VersionText" Classes="muted" FontSize="12" />
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Cartella dei dati" Classes="section" />
+              <TextBlock x:Name="DataFolderText" FontSize="12.5" TextWrapping="Wrap" />
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                         Text="Libreria, impostazioni e copertine stanno qui, accanto al programma: per spostare tutto su un'altra unità basta copiare la cartella di MediaHippo." />
+            </StackPanel>
+            <TextBlock x:Name="LibraryStatsText" FontSize="12.5" />
+          </StackPanel>
+        </Panel>
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
 </Window>
