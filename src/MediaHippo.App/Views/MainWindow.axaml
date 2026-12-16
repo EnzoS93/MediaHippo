@@ -375,9 +375,13 @@
               <DataGridTemplateColumn Header="Voto" Width="104" SortMemberPath="Rating">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate x:DataType="vm:TrackRow">
-                    <StackPanel Orientation="Horizontal" Margin="10,0" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Stars}" FontSize="12" Foreground="{DynamicResource MhAccentLight}" LetterSpacing="1" />
-                      <TextBlock Text="{Binding EmptyStars}" FontSize="12" Foreground="{DynamicResource MhEmptyStars}" LetterSpacing="1" />
+                    <!-- Stelle cliccabili: clic sulla stessa valutazione la azzera -->
+                    <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center" ToolTip.Tip="Clicca per dare il voto">
+                      <Button Classes="star mini grid" Classes.on="{Binding Star1}" Tag="1" Click="OnRowStarClick" Content="★" />
+                      <Button Classes="star mini grid" Classes.on="{Binding Star2}" Tag="2" Click="OnRowStarClick" Content="★" />
+                      <Button Classes="star mini grid" Classes.on="{Binding Star3}" Tag="3" Click="OnRowStarClick" Content="★" />
+                      <Button Classes="star mini grid" Classes.on="{Binding Star4}" Tag="4" Click="OnRowStarClick" Content="★" />
+                      <Button Classes="star mini grid" Classes.on="{Binding Star5}" Tag="5" Click="OnRowStarClick" Content="★" />
                     </StackPanel>
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>

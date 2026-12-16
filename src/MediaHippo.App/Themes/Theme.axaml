@@ -350,6 +350,10 @@
     <Setter Property="Height" Value="20" />
     <Setter Property="FontSize" Value="12" />
   </Style>
+  <Style Selector="Button.star.grid">
+    <Setter Property="Foreground" Value="{DynamicResource MhEmptyStars}" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
   <Style Selector="Button.star.on">
     <Setter Property="Foreground" Value="{DynamicResource MhAccentLight}" />
   </Style>

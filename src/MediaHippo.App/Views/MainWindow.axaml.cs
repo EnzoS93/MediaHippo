@@ -71,6 +71,15 @@ public partial class MainWindow : Window
         if (dialog.Saved) Vm.AfterTrackEdited();
     }
 
+    /// <summary>Clic su una stella nella colonna Voto: assegna il voto, o lo azzera se è già quello.</summary>
+    private void OnRowStarClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: TrackRow row, Tag: string tag } || !int.TryParse(tag, out var value)) return;
+        if (DataContext is not MainViewModel vm) return;
+        vm.SetRating([row], row.Rating == value ? 0 : value);
+        e.Handled = true;
+    }
+
     private async void OnPropertiesClick(object? sender, RoutedEventArgs e) =>
         await ShowPropertiesAsync((TrackGrid.SelectedItem as TrackRow)?.Track);
 
