@@ -544,7 +544,12 @@ public sealed partial class MainViewModel : ObservableObject
     // ---------- Scansione ----------
 
     [RelayCommand]
-    public async Task ScanAsync()
+    public Task ScanAsync() => ScanCoreAsync(forceReread: false);
+
+    /// <summary>Aggiornamento forzato: rilegge file e tag di tutta la libreria, anche quelli non cambiati.</summary>
+    public Task FullRescanAsync() => ScanCoreAsync(forceReread: true);
+
+    private async Task ScanCoreAsync(bool forceReread)
     {
         if (IsScanning || !HasLibraryFolders) return;
         IsScanning = true;
@@ -554,13 +559,13 @@ public sealed partial class MainViewModel : ObservableObject
         {
             ScanStatus = p.FilesToRead == 0
                 ? $"Controllo cartelle… {p.FilesFound:N0} file"
-                : $"Lettura tag {p.FilesRead:N0} di {p.FilesToRead:N0}";
+                : $"{(forceReread ? "Rilettura" : "Lettura")} tag {p.FilesRead:N0} di {p.FilesToRead:N0}";
         });
         try
         {
             var folders = _services.Settings.LibraryFolders.ToList();
             var threads = _services.Settings.ScanThreads;
-            var result = await Task.Run(() => _services.Scanner.ScanAsync(folders, threads, progress, _scanCancellation.Token));
+            var result = await Task.Run(() => _services.Scanner.ScanAsync(folders, threads, progress, _scanCancellation.Token, forceReread));
             ScanStatus = result.Added + result.Updated + result.Removed == 0
                 ? "Libreria aggiornata"
                 : $"+{result.Added:N0} nuovi · {result.Updated:N0} aggiornati · {result.Removed:N0} rimossi ({result.Elapsed:m\\:ss})";

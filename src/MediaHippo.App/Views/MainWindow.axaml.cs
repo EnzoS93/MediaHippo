@@ -63,6 +63,18 @@ public partial class MainWindow : Window
                 TrackGrid.ScrollIntoView(rows[0], null);
                 TrackGrid.Focus();
             };
+            var thumbButtons = TaskbarButtons.Attach(this, new TaskbarButtons.Actions(
+                PlayPause: () => vm.Player.TogglePlayCommand.Execute(null),
+                Next: () => vm.Player.NextCommand.Execute(null),
+                Previous: () => vm.Player.PreviousCommand.Execute(null)));
+            if (thumbButtons is not null)
+            {
+                thumbButtons.SetPlaying(vm.Player.IsPlaying);
+                vm.Player.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(PlayerViewModel.IsPlaying)) thumbButtons.SetPlaying(vm.Player.IsPlaying);
+                };
+            }
             GlobalMediaKeys.Attach(this, new GlobalMediaKeys.Actions(
                 PlayPause: () => vm.Player.TogglePlayCommand.Execute(null),
                 Next: () => vm.Player.NextCommand.Execute(null),
@@ -437,6 +449,16 @@ public partial class MainWindow : Window
     {
         var name = await TextPrompt.ShowAsync(this, "Nuova playlist");
         if (name is not null) Vm.SelectedPlaylist = Vm.CreatePlaylist(name);
+    }
+
+    private async void OnFullRescanClick(object? sender, RoutedEventArgs e)
+    {
+        var count = Vm.Services.Library.Count;
+        var ok = await ConfirmDialog.ShowAsync(this, "Aggiornamento forzato",
+            $"Rilegge file e tag di tutti i {count:N0} brani, anche quelli che sembrano invariati. " +
+            "Voti, ascolti e playlist restano come sono. Con una libreria grande può richiedere parecchio tempo; " +
+            "puoi interromperlo con la ✕ in alto.", "Aggiorna tutto");
+        if (ok) await Vm.FullRescanAsync();
     }
 
     private async void OnNewSmartPlaylistClick(object? sender, RoutedEventArgs e)

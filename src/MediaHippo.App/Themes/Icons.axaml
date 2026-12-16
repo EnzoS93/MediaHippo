@@ -12,6 +12,7 @@
   <StreamGeometry x:Key="IconSmartPlaylist">M4,6 H14 M4,12 H11 M4,18 H9 M18,8 L15,14 H20 L17,20</StreamGeometry>
   <StreamGeometry x:Key="IconPlaylist">M4,6 H16 M4,12 H16 M4,18 H12 M19,14 V20 M16,17 H22</StreamGeometry>
   <StreamGeometry x:Key="IconDuplicates">M8,8 H18 A2,2 0 0 1 20,10 V18 A2,2 0 0 1 18,20 H10 A2,2 0 0 1 8,18 Z M16,8 V6 A2,2 0 0 0 14,4 H6 A2,2 0 0 0 4,6 V14 A2,2 0 0 0 6,16 H8</StreamGeometry>
+  <StreamGeometry x:Key="IconRescan">M20,12 A8,8 0 1 1 17.7,6.3 M18,2.5 V6.5 H14 M9,10 H15 M9,13 H15 M9,16 H13</StreamGeometry>
   <StreamGeometry x:Key="IconQueue">M4,6 H20 M4,12 H20 M4,18 H14 M17,15 L21,18 L17,21 Z</StreamGeometry>
   <StreamGeometry x:Key="IconShuffle">M3,7 H6 L15,17 H21 M3,17 H6 L9,13.7 M14,9.6 L15,7 H21 M18,4 L21,7 L18,10 M18,14 L21,17 L18,20</StreamGeometry>
   <StreamGeometry x:Key="IconPrevious">M6,5 V19 M19,5 L9,12 L19,19 Z</StreamGeometry>

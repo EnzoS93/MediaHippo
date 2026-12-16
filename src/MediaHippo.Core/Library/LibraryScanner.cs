@@ -50,14 +50,19 @@ public sealed class LibraryScanner
     public event Action<IReadOnlyCollection<long>>? TracksRemoved;
 
     /// <summary>Scansione completa delle cartelle della libreria (in forma portatile).</summary>
+    /// <param name="forceReread">
+    /// Rilegge i tag di tutti i file, anche di quelli che non risultano cambiati
+    /// (stessa dimensione e data): serve quando i tag sono stati modificati senza cambiare la data.
+    /// </param>
     public Task<ScanResult> ScanAsync(
         IReadOnlyList<string> storedFolders,
         int readThreads,
         IProgress<ScanProgress>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool forceReread = false)
     {
         var roots = storedFolders.Select(_paths.ToAbsolute).ToList();
-        return ScanCoreAsync(roots, missingScopeIsRemoved: false, readThreads, progress, cancellationToken);
+        return ScanCoreAsync(roots, missingScopeIsRemoved: false, readThreads, progress, cancellationToken, forceReread);
     }
 
     /// <summary>
@@ -77,7 +82,8 @@ public sealed class LibraryScanner
         bool missingScopeIsRemoved,
         int readThreads,
         IProgress<ScanProgress>? progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool forceReread = false)
     {
         var scopes = absoluteFolders.Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var clock = Stopwatch.StartNew();
@@ -112,7 +118,7 @@ public sealed class LibraryScanner
                             var size = file.Length;
                             var modified = file.LastWriteTimeUtc.Ticks;
                             var known = index.TryGetValue(storedPath, out var existing);
-                            if (known && existing.Size == size && existing.Modified == modified) continue;
+                            if (!forceReread && known && existing.Size == size && existing.Modified == modified) continue;
                             toRead++;
                             await work.Writer.WriteAsync((file.FullName, storedPath, size, modified, !known), cancellationToken);
                         }

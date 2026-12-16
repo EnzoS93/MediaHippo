@@ -64,6 +64,25 @@ public sealed class LibraryScannerTests : IDisposable
     }
 
     [Fact]
+    public async Task ForcedRescanRereadsUnchangedFilesAndKeepsRatings()
+    {
+        using var db = LibraryDatabase.InMemory();
+        var reader = new FakeTagReader();
+        var scanner = new LibraryScanner(db, _paths, reader);
+        var folders = new[] { _paths.ToStored(_music) };
+        await scanner.ScanAsync(folders, 3);
+        var track = db.LoadAllTracks()[0];
+        db.SetRating(track.Id, 5);
+
+        var forced = await scanner.ScanAsync(folders, 3, forceReread: true);
+
+        Assert.Equal(3, forced.Updated);
+        Assert.Equal(0, forced.Added);
+        Assert.Equal(6, reader.Reads);
+        Assert.Equal(5, db.LoadAllTracks().Single(t => t.Id == track.Id).Rating);
+    }
+
+    [Fact]
     public async Task MissingFolderDoesNotEmptyLibrary()
     {
         using var db = LibraryDatabase.InMemory();

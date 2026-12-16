@@ -45,6 +45,10 @@
                     Command="{Binding ScanCommand}" IsVisible="{Binding !IsScanning}">
               <v:StrokeIcon Data="{StaticResource IconRefresh}" Width="16" Height="16" />
             </Button>
+            <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="Aggiornamento forzato: rilegge file e tag di tutta la libreria"
+                    Click="OnFullRescanClick" IsVisible="{Binding !IsScanning}">
+              <v:StrokeIcon Data="{StaticResource IconRescan}" Width="16" Height="16" />
+            </Button>
             <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="Mini player" Click="OnMiniPlayerClick">
               <v:StrokeIcon Data="{StaticResource IconMiniPlayer}" Width="16" Height="16" />
             </Button>
