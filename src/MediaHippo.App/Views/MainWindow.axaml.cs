@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using MediaHippo.App.Services;
 using MediaHippo.App.ViewModels;
+using MediaHippo.Core.Settings;
 
 namespace MediaHippo.App.Views;
 
@@ -18,6 +19,8 @@ public partial class MainWindow : Window
         KeyDown += OnWindowKeyDown;
         // In anteprima (tunnel): la tabella altrimenti usa Invio per spostarsi alla riga dopo.
         TrackGrid.AddHandler(KeyDownEvent, OnTrackKeyDown, RoutingStrategies.Tunnel);
+        // Tasto destro sulle intestazioni: menu per mostrare o nascondere le colonne.
+        TrackGrid.AddHandler(ContextRequestedEvent, OnGridContextRequested, RoutingStrategies.Tunnel);
         DataContextChanged += (_, _) =>
         {
             if (DataContext is MainViewModel vm)
@@ -26,6 +29,7 @@ public partial class MainWindow : Window
                 NowPlayingGrid.RowDefinitions[0].Height = new GridLength(Math.Clamp(settings.NowPlayingHeight, 150, 540));
                 LeftPanel.Width = Math.Clamp(settings.LeftPanelWidth, LeftMin, LeftMax);
                 RightPanel.Width = Math.Clamp(settings.RightPanelWidth, RightMin, RightMax);
+                ApplyColumnSettings(settings.TrackColumns);
             }
         };
         Closing += (_, _) =>
@@ -35,6 +39,7 @@ public partial class MainWindow : Window
                 vm.Services.Settings.NowPlayingHeight = NowPlayingGrid.RowDefinitions[0].ActualHeight;
                 vm.Services.Settings.LeftPanelWidth = LeftPanel.Width;
                 vm.Services.Settings.RightPanelWidth = RightPanel.Width;
+                vm.Services.Settings.TrackColumns = SaveColumnSettings();
             }
         };
         PropertyChanged += (_, e) =>
@@ -69,6 +74,66 @@ public partial class MainWindow : Window
         var dialog = new TrackPropertiesWindow(Vm.Services, track);
         await dialog.ShowDialog(this);
         if (dialog.Saved) Vm.AfterTrackEdited();
+    }
+
+    // ---------- Colonne della tabella ----------
+
+    /// <summary>Colonne che restano sempre visibili.</summary>
+    private static readonly HashSet<string> FixedColumns = ["number", "title"];
+
+    private static string ColumnId(DataGridColumn column) => column.Tag as string ?? "";
+
+    private void ApplyColumnSettings(List<GridColumnSetting> saved)
+    {
+        if (saved.Count == 0) return;
+        var byId = TrackGrid.Columns.ToDictionary(ColumnId);
+        var index = 0;
+        foreach (var entry in saved)
+        {
+            if (!byId.TryGetValue(entry.Id, out var column)) continue;
+            column.DisplayIndex = Math.Min(index++, TrackGrid.Columns.Count - 1);
+            if (entry.Width >= 30 && column.CanUserResize) column.Width = new DataGridLength(entry.Width);
+            column.IsVisible = entry.Visible || FixedColumns.Contains(entry.Id);
+        }
+    }
+
+    private List<GridColumnSetting> SaveColumnSettings() =>
+        TrackGrid.Columns
+            .OrderBy(c => c.DisplayIndex)
+            .Select(c => new GridColumnSetting
+            {
+                Id = ColumnId(c),
+                Width = c.ActualWidth > 0 ? Math.Round(c.ActualWidth) : c.Width.Value,
+                Visible = c.IsVisible,
+            })
+            .ToList();
+
+    private void OnGridContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (e.Source is not Visual source || source.FindAncestorOfType<DataGridColumnHeader>(includeSelf: true) is null) return;
+        e.Handled = true;
+        var menu = new ContextMenu();
+        foreach (var column in TrackGrid.Columns.OrderBy(c => c.DisplayIndex))
+        {
+            var id = ColumnId(column);
+            if (FixedColumns.Contains(id)) continue;
+            var item = new MenuItem
+            {
+                Header = column.Header as string,
+                ToggleType = MenuItemToggleType.CheckBox,
+                IsChecked = column.IsVisible,
+            };
+            item.Click += (_, _) => column.IsVisible = !column.IsVisible;
+            menu.Items.Add(item);
+        }
+        menu.Items.Add(new Separator());
+        var reset = new MenuItem { Header = "Ripristina colonne predefinite" };
+        reset.Click += (_, _) =>
+        {
+            foreach (var column in TrackGrid.Columns) column.IsVisible = true;
+        };
+        menu.Items.Add(reset);
+        menu.Open(TrackGrid);
     }
 
     /// <summary>Clic su una stella nella colonna Voto: assegna il voto, o lo azzera se è già quello.</summary>

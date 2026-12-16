@@ -326,7 +326,7 @@
 
           <DataGrid Grid.Column="1" x:Name="TrackGrid" Classes="tracks" ItemsSource="{Binding Tracks}"
                     IsReadOnly="True" SelectionMode="Extended" CanUserSortColumns="True" CanUserReorderColumns="True"
-                    CanUserResizeColumns="True" IsVisible="{Binding !IsLibraryEmpty}" DoubleTapped="OnTrackDoubleTapped">
+                    CanUserResizeColumns="True" FrozenColumnCount="2" IsVisible="{Binding !IsLibraryEmpty}" DoubleTapped="OnTrackDoubleTapped">
             <DataGrid.ContextMenu>
               <ContextMenu x:Name="TrackMenu" Opening="OnTrackMenuOpening">
                 <MenuItem Header="Riproduci" Click="OnPlayClick" />
@@ -349,7 +349,7 @@
               </ContextMenu>
             </DataGrid.ContextMenu>
             <DataGrid.Columns>
-              <DataGridTemplateColumn Header="#" Width="72" CanUserSort="False" CanUserResize="False">
+              <DataGridTemplateColumn Header="#" Tag="number" Width="72" CanUserSort="False" CanUserResize="False">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate x:DataType="vm:TrackRow">
                     <Panel Margin="10,0,0,0">
@@ -360,7 +360,7 @@
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
-              <DataGridTemplateColumn Header="Titolo" Width="1.6*" SortMemberPath="Title">
+              <DataGridTemplateColumn Header="Titolo" Tag="title" Width="260" SortMemberPath="Title">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate x:DataType="vm:TrackRow">
                     <TextBlock Text="{Binding Title}" Margin="10,0" VerticalAlignment="Center" FontWeight="Medium"
@@ -369,10 +369,13 @@
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
-              <DataGridTextColumn Header="Artista" Width="1.2*" Binding="{Binding Artist}" x:DataType="vm:TrackRow" />
-              <DataGridTextColumn Header="Album" Width="1.2*" Binding="{Binding Album}" x:DataType="vm:TrackRow" />
-              <DataGridTextColumn Header="Durata" Width="92" Binding="{Binding Duration}" SortMemberPath="DurationMs" x:DataType="vm:TrackRow" />
-              <DataGridTemplateColumn Header="Voto" Width="104" SortMemberPath="Rating">
+              <DataGridTextColumn Header="Artista" Tag="artist" Width="180" Binding="{Binding Artist}" x:DataType="vm:TrackRow" />
+              <DataGridTextColumn Header="Album" Tag="album" Width="180" Binding="{Binding Album}" x:DataType="vm:TrackRow" />
+              <DataGridTextColumn Header="Artista album" Tag="albumartist" Width="170" Binding="{Binding AlbumArtist}" x:DataType="vm:TrackRow" />
+              <DataGridTextColumn Header="Data" Tag="year" Width="86" Binding="{Binding YearText}" SortMemberPath="Year" x:DataType="vm:TrackRow" />
+              <DataGridTextColumn Header="Nome del file" Tag="filename" Width="220" Binding="{Binding FileName}" x:DataType="vm:TrackRow" />
+              <DataGridTextColumn Header="Genere" Tag="genre" Width="120" Binding="{Binding Genre}" x:DataType="vm:TrackRow" />
+              <DataGridTemplateColumn Header="Voto" Tag="rating" Width="104" SortMemberPath="Rating">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate x:DataType="vm:TrackRow">
                     <!-- Stelle cliccabili: clic sulla stessa valutazione la azzera -->
@@ -386,6 +389,11 @@
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
+              <DataGridTextColumn Header="Durata" Tag="duration" Width="92" Binding="{Binding Duration}" SortMemberPath="DurationMs" x:DataType="vm:TrackRow" />
+              <DataGridTextColumn Header="Bitrate" Tag="bitrate" Width="92" Binding="{Binding BitrateText}" SortMemberPath="Bitrate" x:DataType="vm:TrackRow" />
+              <DataGridTextColumn Header="Dimensione" Tag="size" Width="120" Binding="{Binding SizeText}" SortMemberPath="FileSize" x:DataType="vm:TrackRow" />
+              <DataGridTextColumn Header="Fonte" Tag="source" Width="120" Binding="{Binding Source}" x:DataType="vm:TrackRow" />
+              <DataGridTextColumn Header="Percorso" Tag="path" Width="360" Binding="{Binding FullPath}" x:DataType="vm:TrackRow" />
             </DataGrid.Columns>
           </DataGrid>
 

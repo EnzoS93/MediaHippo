@@ -200,10 +200,11 @@ public sealed partial class MainViewModel : ObservableObject
 
         var current = Player.CurrentTrack;
         _playingRow = null;
+        var sources = new TrackSources(_services.Paths, _services.Settings.LibraryFolders);
         var rows = new List<TrackRow>(tracks.Count);
         for (var i = 0; i < tracks.Count; i++)
         {
-            var row = new TrackRow(tracks[i], i + 1);
+            var row = new TrackRow(tracks[i], i + 1, sources);
             if (current is not null && tracks[i].Id == current.Id)
             {
                 row.IsPlaying = true;

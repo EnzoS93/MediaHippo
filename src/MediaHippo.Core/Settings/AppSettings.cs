@@ -33,6 +33,9 @@ public sealed class AppSettings
     public double LeftPanelWidth { get; set; } = 220;
     public double RightPanelWidth { get; set; } = 300;
 
+    /// <summary>Colonne della tabella brani: ordine, larghezza e visibilità (vuoto = predefinite).</summary>
+    public List<GridColumnSetting> TrackColumns { get; set; } = [];
+
     public static AppSettings Load(string path)
     {
         try
@@ -62,6 +65,14 @@ public sealed class AppSettings
         }
         File.Move(temp, path, overwrite: true);
     }
+}
+
+/// <summary>Stato salvato di una colonna della tabella brani.</summary>
+public sealed class GridColumnSetting
+{
+    public string Id { get; set; } = "";
+    public double Width { get; set; }
+    public bool Visible { get; set; } = true;
 }
 
 [JsonSourceGenerationOptions(WriteIndented = true)]
