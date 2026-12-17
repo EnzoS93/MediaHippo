@@ -39,10 +39,13 @@ public partial class OrganizeWindow : Window
             TokenPanel.Children.Add(button);
         }
 
-        DestinationBox.Items.Add("Nella stessa cartella musicale di ogni brano");
+        DestinationBox.Items.Add(new ComboBoxItem { Content = "Nella stessa cartella musicale di ogni brano", Tag = null });
+        DestinationBox.Items.Add(new ComboBoxItem { Content = "Nella cartella attuale (solo rinomina)", Tag = FileOrganizer.KeepFolder });
         foreach (var folder in services.Settings.LibraryFolders)
-            DestinationBox.Items.Add(services.Paths.ToAbsolute(folder));
-        DestinationBox.SelectedIndex = 0;
+            DestinationBox.Items.Add(new ComboBoxItem { Content = services.Paths.ToAbsolute(folder), Tag = services.Paths.ToAbsolute(folder) });
+        var saved = services.Settings.OrganizeDestination;
+        DestinationBox.SelectedIndex = saved == FileOrganizer.KeepFolder ? 1
+            : saved == "" ? 0 : Math.Max(0, services.Settings.LibraryFolders.IndexOf(saved) + 2);
 
         PatternBox.Text = string.IsNullOrWhiteSpace(services.Settings.OrganizePattern)
             ? FileOrganizer.DefaultPattern
@@ -68,7 +71,7 @@ public partial class OrganizeWindow : Window
 
     private void OnDestinationChanged(object? sender, SelectionChangedEventArgs e) { if (_services is not null) UpdatePreview(); }
 
-    private string? Destination => DestinationBox.SelectedIndex > 0 ? DestinationBox.SelectedItem as string : null;
+    private string? Destination => (DestinationBox.SelectedItem as ComboBoxItem)?.Tag as string;
 
     private void UpdatePreview()
     {

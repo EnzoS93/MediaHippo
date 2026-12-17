@@ -90,4 +90,19 @@ public sealed class FileOrganizerTests : IDisposable
         Assert.Equal(Path.Combine(album, "01 - Corsa.mp3"), plan.Single(m => m.From.StartsWith(album)).To);
         Assert.Equal(Path.Combine(album, "01 - Corsa (2).mp3"), plan.Single(m => m.From.StartsWith(copies)).To);
     }
+
+    [Fact]
+    public void KeepFolderOnlyRenames()
+    {
+        var dir = Path.Combine(Music, "Vari", "Rock");
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "x.mp3"), "a");
+        var paths = new PortablePaths(Path.Combine(_root, "App"));
+        using var db = LibraryDatabase.InMemory();
+        db.UpsertTracks([new Track { Path = paths.ToStored(Path.Combine(dir, "x.mp3")), Title = "Corsa", Artist = "Nadir", Album = "Notturni", TrackNumber = 1, ModifiedTicks = 1 }]);
+
+        var plan = new FileOrganizer(db, paths).Plan(db.LoadAllTracks(), FileOrganizer.DefaultPattern, [Music], FileOrganizer.KeepFolder);
+
+        Assert.Equal(Path.Combine(dir, "01 - Corsa.mp3"), plan.Single().To);
+    }
 }

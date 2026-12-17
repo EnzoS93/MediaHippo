@@ -48,6 +48,9 @@ public partial class TrackPropertiesWindow : Window
     /// <summary>Vero se i tag o la valutazione sono stati salvati.</summary>
     public bool Saved { get; private set; }
 
+    /// <summary>Vero se sono cambiati i tag (non solo il voto).</summary>
+    public bool TagsSaved { get; private set; }
+
     private string AbsolutePath => _services!.Paths.ToAbsolute(_track!.Path);
 
     private void FillInfo()
@@ -114,6 +117,7 @@ public partial class TrackPropertiesWindow : Window
             {
                 TagWriter.Save(_track, AbsolutePath, tags, _services.Database, _services.Library);
                 Saved = true;
+                TagsSaved = true;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

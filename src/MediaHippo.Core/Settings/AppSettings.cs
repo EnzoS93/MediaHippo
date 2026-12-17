@@ -24,8 +24,14 @@ public sealed class AppSettings
     /// <summary>Correzione in dB sul volume uniforme (da -12 a +12).</summary>
     public double ReplayGainPreamp { get; set; }
 
-    /// <summary>Ultimo schema usato per organizzare i file (vuoto = predefinito).</summary>
+    /// <summary>Schema per organizzare i file (vuoto = predefinito).</summary>
     public string OrganizePattern { get; set; } = "";
+
+    /// <summary>Cartella in cui organizzare, in forma portatile (vuoto = la cartella musicale di ogni brano).</summary>
+    public string OrganizeDestination { get; set; } = "";
+
+    /// <summary>Organizza da solo i brani nuovi o con i tag cambiati (scansione, rilettura, modifica dei tag).</summary>
+    public bool AutoOrganize { get; set; }
 
     /// <summary>Aggiorna la libreria da sola quando si aggiungono, cambiano o tolgono file mentre l'app è aperta.</summary>
     public bool WatchFolders { get; set; } = true;

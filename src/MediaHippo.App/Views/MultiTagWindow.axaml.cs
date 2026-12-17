@@ -48,6 +48,11 @@ public partial class MultiTagWindow : Window
     /// <summary>Vero se almeno un brano è stato modificato.</summary>
     public bool Saved { get; private set; }
 
+    /// <summary>Vero se sono cambiati i tag (non solo il voto).</summary>
+    public bool TagsSaved { get; private set; }
+
+    public IReadOnlyList<Track> Tracks => _tracks;
+
     private void Fill(TextBox box, Func<Track, string> value)
     {
         var values = _tracks.Select(value).Distinct(StringComparer.Ordinal).Take(2).ToList();
@@ -118,6 +123,7 @@ public partial class MultiTagWindow : Window
         }
         _saving = false;
         Saved |= result.Saved > 0;
+        TagsSaved |= result.Saved > 0;
 
         if (result.Failed.Count == 0)
         {

@@ -39,6 +39,7 @@ public partial class SettingsWindow : Window
                 IsChecked = services.Settings.ToolbarButtons.Contains(action.Id),
             });
         RefreshFolders();
+        LoadOrganizeSettings(services);
 
         var version = typeof(SettingsWindow).Assembly.GetName().Version;
         VersionText.Text = version is null ? "" : $"Versione {version.Major}.{version.Minor}.{version.Build}";
@@ -51,8 +52,53 @@ public partial class SettingsWindow : Window
     private void OnSectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (SectionList.SelectedItem is not ListBoxItem { Tag: string panelName }) return;
-        foreach (var panel in new Control[] { LibraryPanel, AppearancePanel, ToolbarPanel, PlaybackPanel, ImportPanel, AboutPanel })
+        foreach (var panel in new Control[] { LibraryPanel, AppearancePanel, ToolbarPanel, PlaybackPanel, OrganizePanel, ImportPanel, AboutPanel })
             panel.IsVisible = panel.Name == panelName;
+    }
+
+    // ---------- Organizzazione ----------
+
+    private static readonly Track ExampleTrack = new()
+    {
+        Path = "x.flac", Title = "Ultima corsa", Artist = "Nadir", AlbumArtist = "Nadir", Album = "Notturni",
+        TrackNumber = 1, DiscNumber = 1, Year = 1994, Genre = "Rock",
+    };
+
+    private void LoadOrganizeSettings(AppServices services)
+    {
+        foreach (var (token, description) in FileOrganizer.Tokens)
+        {
+            var button = new Button { Content = token, Margin = new(0, 0, 6, 6), Padding = new(10, 4), FontSize = 12 };
+            button.Classes.Add("pill");
+            ToolTip.SetTip(button, description);
+            button.Click += (_, _) =>
+            {
+                var text = OrganizePatternBox.Text ?? "";
+                var caret = Math.Clamp(OrganizePatternBox.CaretIndex, 0, text.Length);
+                OrganizePatternBox.Text = text.Insert(caret, token);
+                OrganizePatternBox.CaretIndex = caret + token.Length;
+                OrganizePatternBox.Focus();
+            };
+            OrganizeTokenPanel.Children.Add(button);
+        }
+        OrganizePatternBox.Text = string.IsNullOrWhiteSpace(services.Settings.OrganizePattern)
+            ? FileOrganizer.DefaultPattern : services.Settings.OrganizePattern;
+        OrganizeDestinationBox.Items.Add(new ComboBoxItem { Content = "Nella stessa cartella musicale di ogni brano", Tag = "" });
+        OrganizeDestinationBox.Items.Add(new ComboBoxItem { Content = "Nella cartella attuale (solo rinomina)", Tag = FileOrganizer.KeepFolder });
+        foreach (var folder in services.Settings.LibraryFolders)
+            OrganizeDestinationBox.Items.Add(new ComboBoxItem { Content = services.Paths.ToAbsolute(folder), Tag = folder });
+        OrganizeDestinationBox.SelectedIndex = Math.Max(0, OrganizeDestinationBox.Items.OfType<ComboBoxItem>()
+            .ToList().FindIndex(i => (string?)i.Tag == services.Settings.OrganizeDestination));
+        AutoOrganizeBox.IsChecked = services.Settings.AutoOrganize;
+    }
+
+    private void OnOrganizePatternChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (OrganizeExampleText is null) return;
+        var pattern = OrganizePatternBox.Text ?? "";
+        OrganizeExampleText.Text = pattern.Contains('<')
+            ? "Esempio: " + FileOrganizer.Render(pattern, ExampleTrack) + ".flac"
+            : "Lo schema deve contenere almeno un segnaposto, per esempio <Titolo>.";
     }
 
     public bool Changed { get; private set; }
@@ -200,6 +246,10 @@ public partial class SettingsWindow : Window
         _services.Settings.ReplayGainMode = ReplayGainBox.SelectedIndex switch { 0 => "Off", 2 => "Album", _ => "Track" };
         _services.Settings.ReplayGainPreamp = Math.Round(PreampSlider.Value);
         _services.Settings.WatchFolders = WatchBox.IsChecked == true;
+        var pattern = OrganizePatternBox.Text ?? "";
+        _services.Settings.OrganizePattern = pattern.Contains('<') ? pattern : FileOrganizer.DefaultPattern;
+        _services.Settings.OrganizeDestination = (OrganizeDestinationBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "";
+        _services.Settings.AutoOrganize = AutoOrganizeBox.IsChecked == true;
         _services.Settings.ToolbarButtons = ToolbarChoices.Children.OfType<CheckBox>()
             .Where(c => c.IsChecked == true && c.Tag is string)
             .Select(c => (string)c.Tag!)

@@ -572,6 +572,7 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task ScanCoreAsync(bool forceReread)
     {
         if (IsScanning || !HasLibraryFolders) return;
+        List<Track> toOrganize = [];
         IsScanning = true;
         IsLibraryEmpty = false;
         _scanCancellation = new CancellationTokenSource();
@@ -585,7 +586,9 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var folders = _services.Settings.LibraryFolders.ToList();
             var threads = _services.Settings.ScanThreads;
+            using var saved = CollectSavedTracks();
             var result = await Task.Run(() => _services.Scanner.ScanAsync(folders, threads, progress, _scanCancellation.Token, forceReread));
+            toOrganize = saved.Tracks;
             ScanStatus = result.Added + result.Updated + result.Removed == 0
                 ? "Libreria aggiornata"
                 : $"+{result.Added:N0} nuovi · {result.Updated:N0} aggiornati · {result.Removed:N0} rimossi ({result.Elapsed:m\\:ss})";
@@ -604,23 +607,28 @@ public sealed partial class MainViewModel : ObservableObject
             UpdateCounts();
             Refresh(keepGroup: true);
         }
+        await AutoOrganizeAsync(toOrganize);
         _ = ScanPendingScopesAsync();
     }
 
     /// <summary>Riscansiona solo le cartelle segnalate dal monitor, appena non c'è un'altra scansione in corso.</summary>
     private async Task ScanPendingScopesAsync()
     {
-        if (IsScanning || _pendingScopes.Count == 0) return;
+        // Mentre si spostano file una scansione li vedrebbe a metà: si aspetta la fine.
+        if (IsScanning || IsOrganizing || _pendingScopes.Count == 0) return;
         var scopes = FolderWatcher.Collapse(_pendingScopes);
         _pendingScopes.Clear();
         IsScanning = true;
         _scanCancellation = new CancellationTokenSource();
         ScanStatus = "Aggiornamento cartelle modificate…";
         var changed = false;
+        List<Track> toOrganize = [];
         try
         {
             var threads = _services.Settings.ScanThreads;
+            using var saved = CollectSavedTracks();
             var result = await Task.Run(() => _services.Scanner.ScanScopesAsync(scopes, threads, null, _scanCancellation.Token));
+            toOrganize = saved.Tracks;
             changed = result.Added + result.Updated + result.Removed > 0;
             ScanStatus = result.Added + result.Updated + result.Removed == 0
                 ? "Libreria aggiornata"
@@ -643,7 +651,87 @@ public sealed partial class MainViewModel : ObservableObject
                 Refresh(keepGroup: true);
             }
         }
+        await AutoOrganizeAsync(toOrganize);
         _ = ScanPendingScopesAsync();
+    }
+
+    // ---------- Organizzazione automatica ----------
+
+    /// <summary>Raccoglie i brani salvati dallo scanner finché non viene chiuso.</summary>
+    private sealed class SavedTracksCollector : IDisposable
+    {
+        private readonly LibraryScanner _scanner;
+        private readonly Lock _gate = new();
+        private readonly List<Track> _tracks = [];
+
+        public SavedTracksCollector(LibraryScanner scanner)
+        {
+            _scanner = scanner;
+            _scanner.BatchSaved += OnSaved;
+        }
+
+        public List<Track> Tracks { get { lock (_gate) return [.. _tracks]; } }
+
+        private void OnSaved(IReadOnlyList<Track> batch) { lock (_gate) _tracks.AddRange(batch); }
+
+        public void Dispose() => _scanner.BatchSaved -= OnSaved;
+    }
+
+    private SavedTracksCollector CollectSavedTracks() => new(_services.Scanner);
+
+    private bool _organizing;
+
+    /// <summary>Si stanno spostando file: le scansioni delle cartelle modificate aspettano.</summary>
+    public bool IsOrganizing
+    {
+        get => _organizing;
+        set
+        {
+            _organizing = value;
+            if (!value) _ = ScanPendingScopesAsync();
+        }
+    }
+
+    /// <summary>Se l'opzione è attiva, sposta e rinomina i brani indicati secondo lo schema delle impostazioni.</summary>
+    public async Task AutoOrganizeAsync(IReadOnlyList<Track> tracks)
+    {
+        var settings = _services.Settings;
+        if (!settings.AutoOrganize || tracks.Count == 0 || _organizing || IsScanning) return;
+        var pattern = string.IsNullOrWhiteSpace(settings.OrganizePattern) ? FileOrganizer.DefaultPattern : settings.OrganizePattern;
+        var destination = settings.OrganizeDestination switch
+        {
+            "" => null,
+            FileOrganizer.KeepFolder => FileOrganizer.KeepFolder,
+            var d => _services.Paths.ToAbsolute(d),
+        };
+        var roots = settings.LibraryFolders.Select(_services.Paths.ToAbsolute).ToList();
+        var playing = Player.CurrentTrack;
+        // Le copie in memoria della libreria: così il nuovo percorso si vede subito.
+        var current = _services.Library.GetMany(tracks.Select(t => t.Id)).Where(t => playing is null || t.Id != playing.Id).ToList();
+        if (current.Count == 0) return;
+        IsOrganizing = true;
+        try
+        {
+            var organizer = new FileOrganizer(_services.Database, _services.Paths);
+            var result = await Task.Run(() =>
+            {
+                var moves = organizer.Plan(current, pattern, roots, destination).Where(m => m.Changes).ToList();
+                return moves.Count == 0 ? null : organizer.Execute(moves);
+            });
+            if (result is null) return;
+            ScanStatus = $"Organizzati {result.Moved:N0} file"
+                + (result.Errors.Count > 0 ? $", {result.Errors.Count:N0} non spostati ({result.Errors[0]})" : "");
+            Refresh(keepGroup: true);
+            Player.RefreshCurrentInfo();
+        }
+        catch (Exception ex)
+        {
+            ScanStatus = "Errore nell'organizzazione dei file: " + ex.Message;
+        }
+        finally
+        {
+            IsOrganizing = false;
+        }
     }
 
     [RelayCommand]
@@ -694,11 +782,13 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Dopo una modifica di tag o valutazione dalla finestra Proprietà.</summary>
-    public void AfterTrackEdited()
+    /// <param name="tagsChanged">Brani con i tag cambiati: con l'opzione attiva vengono riorganizzati.</param>
+    public async void AfterTrackEdited(IReadOnlyList<Track>? tagsChanged = null)
     {
         Refresh(keepGroup: true);
         Player.RefreshCurrentInfo();
         RefreshSmartCounts();
+        if (tagsChanged is { Count: > 0 }) await AutoOrganizeAsync(tagsChanged);
     }
 
     /// <summary>

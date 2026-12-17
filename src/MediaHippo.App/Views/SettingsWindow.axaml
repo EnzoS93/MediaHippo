@@ -36,6 +36,12 @@
               <TextBlock Text="Riproduzione" FontSize="13.5" VerticalAlignment="Center" />
             </StackPanel>
           </ListBoxItem>
+          <ListBoxItem Tag="OrganizePanel">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <v:StrokeIcon Data="{StaticResource IconFolder}" Width="16" Height="16" Opacity="0.85" />
+              <TextBlock Text="Organizzazione" FontSize="13.5" VerticalAlignment="Center" />
+            </StackPanel>
+          </ListBoxItem>
           <ListBoxItem Tag="ImportPanel">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <v:StrokeIcon Data="{StaticResource IconDuplicates}" Width="16" Height="16" Opacity="0.85" />
@@ -155,6 +161,26 @@
               </StackPanel>
               <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
                          Text="I valori già scritti nei tag dei file si leggono con l'aggiornamento forzato della libreria, quelli di MediaMonkey con l'importazione. L'analisi misura i brani che restano: lavora in background e la puoi interrompere dalla barra in alto." />
+            </StackPanel>
+          </StackPanel>
+
+          <!-- Organizzazione dei file -->
+          <StackPanel x:Name="OrganizePanel" Spacing="14" IsVisible="False">
+            <TextBlock Text="Organizzazione dei file" Classes="title" />
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Schema del percorso (le barre \ creano le cartelle)" />
+              <TextBox x:Name="OrganizePatternBox" TextChanged="OnOrganizePatternChanged" />
+              <WrapPanel x:Name="OrganizeTokenPanel" />
+              <TextBlock x:Name="OrganizeExampleText" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Destinazione" />
+              <ComboBox x:Name="OrganizeDestinationBox" HorizontalAlignment="Stretch" />
+            </StackPanel>
+            <StackPanel Spacing="6">
+              <CheckBox x:Name="AutoOrganizeBox" Content="Organizza in automatico i brani nuovi o con i tag cambiati" />
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                         Text="Vale per i brani letti dalla scansione (anche quella forzata) e per quelli modificati da Proprietà o dalla modifica di più brani. Il brano in riproduzione viene saltato. Voti, ascolti e playlist restano, e nella cartella Data resta un registro degli spostamenti. Con il tasto destro › Organizza file… puoi sempre farlo a mano con l'anteprima." />
             </StackPanel>
           </StackPanel>
 

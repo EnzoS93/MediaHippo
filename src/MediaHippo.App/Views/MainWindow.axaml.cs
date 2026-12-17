@@ -99,7 +99,7 @@ public partial class MainWindow : Window
         if (track is null) return;
         var dialog = new TrackPropertiesWindow(Vm.Services, track);
         await dialog.ShowDialog(this);
-        if (dialog.Saved) Vm.AfterTrackEdited();
+        if (dialog.Saved) Vm.AfterTrackEdited(dialog.TagsSaved ? [track] : null);
     }
 
     // ---------- Colonne della tabella ----------
@@ -184,7 +184,7 @@ public partial class MainWindow : Window
         // In ordine di lista (non di selezione), così "Numera le tracce" segue quello che vedi.
         var dialog = new MultiTagWindow(Vm.Services, rows.OrderBy(r => r.Number).Select(r => r.Track).ToList());
         await dialog.ShowDialog(this);
-        if (dialog.Saved) Vm.AfterTrackEdited();
+        if (dialog.Saved) Vm.AfterTrackEdited(dialog.TagsSaved ? dialog.Tracks : null);
     }
 
     private async void OnDeleteClick(object? sender, RoutedEventArgs e)
@@ -460,8 +460,15 @@ public partial class MainWindow : Window
     {
         var rows = SelectedRows();
         if (rows.Count == 0) return;
+        if (Vm.IsScanning)
+        {
+            await ConfirmDialog.ShowAsync(this, "Scansione in corso", "Aspetta che finisca l'aggiornamento della libreria, poi riprova.", null);
+            return;
+        }
         var dialog = new OrganizeWindow(Vm.Services, rows.Select(r => r.Track).ToList(), Vm.Player.CurrentTrack);
-        await dialog.ShowDialog(this);
+        Vm.IsOrganizing = true;
+        try { await dialog.ShowDialog(this); }
+        finally { Vm.IsOrganizing = false; }
         if (dialog.Moved) Vm.AfterTrackEdited();
     }
 

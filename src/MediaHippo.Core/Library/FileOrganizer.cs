@@ -21,6 +21,9 @@ public sealed class FileOrganizer(LibraryDatabase database, PortablePaths paths)
 {
     public const string DefaultPattern = @"<Artista album>\<Album>\<Traccia> - <Titolo>";
 
+    /// <summary>Destinazione speciale: il file resta nella sua cartella e cambia solo nome (ultima parte dello schema).</summary>
+    public const string KeepFolder = ".";
+
     /// <summary>Segnaposto disponibili, con la descrizione mostrata nella finestra.</summary>
     public static readonly IReadOnlyList<(string Token, string Description)> Tokens =
     [
@@ -51,10 +54,13 @@ public sealed class FileOrganizer(LibraryDatabase database, PortablePaths paths)
         foreach (var track in tracks.Distinct())
         {
             var from = paths.ToAbsolute(track.Path);
-            var root = destinationRoot ?? roots
+            var keep = destinationRoot == KeepFolder;
+            var root = keep ? Path.GetDirectoryName(from)! : destinationRoot ?? roots
                 .Where(r => from.StartsWith(r + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(r => r.Length).FirstOrDefault() ?? Path.GetDirectoryName(from)!;
-            var relative = Render(pattern, track) + Path.GetExtension(from).ToLowerInvariant();
+            var rendered = Render(pattern, track);
+            if (keep) rendered = Path.GetFileName(rendered);
+            var relative = rendered + Path.GetExtension(from).ToLowerInvariant();
             wanted.Add((track, from, Path.GetFullPath(Path.Combine(root, relative))));
         }
 
