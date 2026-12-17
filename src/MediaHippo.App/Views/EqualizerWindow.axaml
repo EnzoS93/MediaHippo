@@ -1,0 +1,39 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MediaHippo.App.Views.EqualizerWindow"
+        Title="Equalizzatore"
+        Width="640" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource MhBackground}">
+  <StackPanel Margin="24" Spacing="16">
+    <Grid ColumnDefinitions="*,Auto,Auto">
+      <StackPanel Spacing="3">
+        <TextBlock Text="Equalizzatore" FontSize="20" FontWeight="Bold" />
+        <TextBlock Classes="secondary" FontSize="12.5" Text="Le modifiche si sentono subito e restano salvate." />
+      </StackPanel>
+      <ToggleSwitch Grid.Column="1" x:Name="EnabledSwitch" OnContent="Acceso" OffContent="Spento"
+                    VerticalAlignment="Center" Margin="0,0,16,0" IsCheckedChanged="OnEnabledChanged" />
+      <ComboBox Grid.Column="2" x:Name="PresetBox" Width="170" VerticalAlignment="Center" SelectionChanged="OnPresetChanged" />
+    </Grid>
+
+    <Border CornerRadius="12" Background="{DynamicResource MhPanel}" BorderBrush="{DynamicResource MhDivider}" BorderThickness="1" Padding="12,16">
+      <Grid ColumnDefinitions="Auto,*">
+        <!-- Scala in dB -->
+        <Grid RowDefinitions="Auto,*,Auto,*,Auto,Auto" Height="210" Margin="0,0,8,0">
+          <TextBlock Grid.Row="0" Text="+12" FontSize="11" Classes="muted" />
+          <TextBlock Grid.Row="2" Text="0" FontSize="11" Classes="muted" HorizontalAlignment="Right" />
+          <TextBlock Grid.Row="4" Text="-12" FontSize="11" Classes="muted" />
+        </Grid>
+        <UniformGrid Grid.Column="1" x:Name="BandsPanel" Rows="1" />
+      </Grid>
+    </Border>
+
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock x:Name="PreampText" FontSize="12" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+        <Button Classes="pill" Content="Azzera" Click="OnResetClick" />
+        <Button Classes="accent" Content="Chiudi" IsDefault="True" IsCancel="True" Click="OnCloseClick" />
+      </StackPanel>
+    </Grid>
+  </StackPanel>
+</Window>

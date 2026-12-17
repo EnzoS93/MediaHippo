@@ -1,0 +1,103 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="using:MediaHippo.App.Views"
+        xmlns:o="using:MediaHippo.Core.Online"
+        x:Class="MediaHippo.App.Views.OnlineTagWindow"
+        Title="Cerca tag e copertina online"
+        Width="1040" Height="700" MinWidth="820" MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource MhBackground}">
+  <DockPanel Margin="24">
+    <!-- Intestazione e ricerca -->
+    <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="0,0,0,16">
+      <StackPanel Spacing="3">
+        <TextBlock x:Name="HeaderTitle" FontSize="20" FontWeight="Bold" />
+        <TextBlock Classes="secondary" FontSize="12.5" TextWrapping="Wrap"
+                   Text="Cerca su MusicBrainz, scegli l'uscita giusta e controlla l'anteprima. Le copertine arrivano da Cover Art Archive." />
+      </StackPanel>
+      <Grid ColumnDefinitions="*,8,*,8,*,8,Auto">
+        <TextBox x:Name="TitleBox" PlaceholderText="Titolo del brano" />
+        <TextBox Grid.Column="2" x:Name="ArtistBox" PlaceholderText="Artista" />
+        <TextBox Grid.Column="4" x:Name="AlbumBox" PlaceholderText="Album" />
+        <Button Grid.Column="6" x:Name="SearchButton" Classes="accent" Content="Cerca" IsDefault="True" Click="OnSearchClick" />
+      </Grid>
+    </StackPanel>
+
+    <!-- Pulsanti -->
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,16,0,0">
+      <TextBlock x:Name="StatusText" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                 Foreground="{DynamicResource MhAccentLight}" Margin="0,0,16,0" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+        <Button Classes="pill" Content="Chiudi" IsCancel="True" Click="OnCloseClick" x:Name="CloseButton" />
+        <Button Classes="accent" Content="Applica" Click="OnApplyClick" x:Name="ApplyButton" IsEnabled="False" />
+      </StackPanel>
+    </Grid>
+
+    <Grid ColumnDefinitions="380,16,*">
+      <!-- Risultati -->
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Risultati" FontSize="12" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,6" />
+        <Border CornerRadius="10" Background="{DynamicResource MhPanel}" BorderBrush="{DynamicResource MhDivider}" BorderThickness="1">
+          <ListBox x:Name="ResultsList" Background="Transparent" SelectionChanged="OnResultSelected">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="o:ReleaseCandidate">
+                <StackPanel Spacing="1" Margin="0,2">
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Artist}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Details}" FontSize="11" Foreground="{DynamicResource MhTextMuted}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+      </DockPanel>
+
+      <!-- Anteprima -->
+      <DockPanel Grid.Column="2">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="0,0,0,12">
+          <Border Width="132" Height="132" CornerRadius="10" Background="{DynamicResource MhCoverPlaceholder}" ClipToBounds="True">
+            <Panel>
+              <v:StrokeIcon Data="{StaticResource IconDisc}" Width="32" Height="32" Foreground="{DynamicResource MhIconFaint}" />
+              <Image x:Name="CoverImage" Stretch="UniformToFill" />
+            </Panel>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="4">
+            <TextBlock x:Name="ReleaseTitle" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" />
+            <TextBlock x:Name="ReleaseInfo" FontSize="12.5" Classes="secondary" TextWrapping="Wrap" />
+            <WrapPanel Margin="0,6,0,0">
+              <CheckBox x:Name="UseTitles" Content="Titoli" IsChecked="True" Margin="0,0,14,0" Click="OnFieldsChanged" />
+              <CheckBox x:Name="UseArtist" Content="Artista" IsChecked="True" Margin="0,0,14,0" Click="OnFieldsChanged" />
+              <CheckBox x:Name="UseAlbum" Content="Album" IsChecked="True" Margin="0,0,14,0" Click="OnFieldsChanged" />
+              <CheckBox x:Name="UseYear" Content="Anno" IsChecked="True" Margin="0,0,14,0" Click="OnFieldsChanged" />
+              <CheckBox x:Name="UseNumbers" Content="Traccia e disco" IsChecked="True" Margin="0,0,14,0" Click="OnFieldsChanged" />
+              <CheckBox x:Name="UseGenre" Content="Genere" IsChecked="False" Margin="0,0,14,0" Click="OnFieldsChanged" />
+              <CheckBox x:Name="UseCover" Content="Copertina nel file" IsChecked="True" Margin="0,0,14,0" />
+              <CheckBox x:Name="UseFolderCover" Content="anche cover.jpg nella cartella" IsChecked="False" />
+            </WrapPanel>
+          </StackPanel>
+        </Grid>
+        <TextBlock DockPanel.Dock="Top" x:Name="MatchSummary" FontSize="12" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,6" />
+        <Border CornerRadius="10" Background="{DynamicResource MhPanel}" BorderBrush="{DynamicResource MhDivider}" BorderThickness="1">
+          <ListBox x:Name="MatchList" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="v:OnlineMatchRow">
+                <Grid ColumnDefinitions="*,24,*" Margin="0,2">
+                  <StackPanel Spacing="1">
+                    <TextBlock Text="{Binding Current}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Current}" />
+                    <TextBlock Text="{Binding File}" FontSize="11" Foreground="{DynamicResource MhTextMuted}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Text="→" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource MhTextMuted}" />
+                  <StackPanel Grid.Column="2" Spacing="1">
+                    <TextBlock Text="{Binding Proposed}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Proposed}"
+                               Foreground="{Binding ProposedBrush}" />
+                    <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{DynamicResource MhTextMuted}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

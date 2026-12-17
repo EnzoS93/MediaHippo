@@ -47,6 +47,20 @@ public static class TagWriter
         file.Save();
     }
 
+    /// <summary>Incorpora la copertina nel file al posto di quelle che c'erano.</summary>
+    public static void WriteCover(string absolutePath, byte[] image)
+    {
+        using var file = TagLib.File.Create(absolutePath);
+        var picture = new TagLib.Picture(new TagLib.ByteVector(image))
+        {
+            Type = TagLib.PictureType.FrontCover,
+            MimeType = image.Length > 3 && image[0] == 0x89 && image[1] == 0x50 ? "image/png" : "image/jpeg",
+            Description = "Front",
+        };
+        file.Tag.Pictures = [picture];
+        file.Save();
+    }
+
     /// <summary>Scrive i tag nel file e poi aggiorna brano, database e libreria in memoria.</summary>
     public static void Save(Track track, string absolutePath, TrackTags tags, LibraryDatabase database, MusicLibrary library)
     {

@@ -146,4 +146,39 @@ internal static unsafe partial class BassNative
     [LibraryImport(BassMix, EntryPoint = "BASS_Mixer_ChannelSetPosition")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool MixerChannelSetPosition(int handle, long pos, int mode);
+
+    // ---------- Effetti (equalizzatore) ----------
+
+    /// <summary>Equalizzatore parametrico a una banda, incluso in BASS.</summary>
+    public const int BASS_FX_DX8_PARAMEQ = 7;
+    /// <summary>Guadagno sui dati, usato come preamplificazione dell'equalizzatore. BASS 2.4.15+.</summary>
+    public const int BASS_FX_VOLUME = 9;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct BASS_DX8_PARAMEQ
+    {
+        public float Center;     // Hz, 80–16000
+        public float Bandwidth;  // semitoni, 1–36
+        public float Gain;       // dB, -15–15
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct BASS_FX_VOLUME_PARAM
+    {
+        public float Target;
+        public float Current;
+        public float Time;
+        public int Curve;
+    }
+
+    [LibraryImport(Bass, EntryPoint = "BASS_ChannelSetFX")]
+    public static partial int ChannelSetFX(int handle, int type, int priority);
+
+    [LibraryImport(Bass, EntryPoint = "BASS_ChannelRemoveFX")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool ChannelRemoveFX(int handle, int fx);
+
+    [LibraryImport(Bass, EntryPoint = "BASS_FXSetParameters")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool FXSetParameters(int fx, void* parameters);
 }

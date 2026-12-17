@@ -203,6 +203,61 @@ public sealed unsafe class BassAudioEngine : IAudioEngine
         _mixerFreq = freq;
         _mixerChans = chans;
         ChannelSetAttribute(_mixer, BASS_ATTRIB_VOL, (float)_volume);
+        _eqFx = [];
+        _preampFx = 0;
+        ApplyEqualizer();
+    }
+
+    // ---------- Equalizzatore ----------
+
+    private double[]? _eqGains;
+    private int[] _eqFx = [];
+    private int _preampFx;
+
+    public void SetEqualizer(IReadOnlyList<double>? gainsDb)
+    {
+        lock (_gate)
+        {
+            _eqGains = gainsDb is null ? null : [.. gainsDb];
+            ApplyEqualizer();
+        }
+    }
+
+    /// <summary>Sul mixer: un filtro per banda e, prima, un'attenuazione pari alla banda più alta per non distorcere.</summary>
+    private void ApplyEqualizer()
+    {
+        if (_mixer == 0) return;
+        if (_eqGains is null || _eqGains.All(g => Math.Abs(g) < 0.05))
+        {
+            foreach (var fx in _eqFx) ChannelRemoveFX(_mixer, fx);
+            if (_preampFx != 0) ChannelRemoveFX(_mixer, _preampFx);
+            _eqFx = [];
+            _preampFx = 0;
+            return;
+        }
+        if (_eqFx.Length != Equalizer.Frequencies.Count)
+        {
+            foreach (var fx in _eqFx) ChannelRemoveFX(_mixer, fx);
+            if (_preampFx == 0) _preampFx = ChannelSetFX(_mixer, BASS_FX_VOLUME, 10);
+            _eqFx = Equalizer.Frequencies.Select(_ => ChannelSetFX(_mixer, BASS_FX_DX8_PARAMEQ, 5)).ToArray();
+        }
+        for (var i = 0; i < _eqFx.Length; i++)
+        {
+            if (_eqFx[i] == 0) continue;
+            var band = new BASS_DX8_PARAMEQ
+            {
+                Center = (float)Math.Min(Equalizer.Frequencies[i], _mixerFreq / 2.2),
+                Bandwidth = 12f, // un'ottava: bande vicine si raccordano senza buchi
+                Gain = (float)Math.Clamp(i < _eqGains.Length ? _eqGains[i] : 0, -15, 15),
+            };
+            FXSetParameters(_eqFx[i], &band);
+        }
+        if (_preampFx != 0)
+        {
+            var preamp = (float)Math.Pow(10, Equalizer.Preamp(_eqGains) / 20);
+            var volume = new BASS_FX_VOLUME_PARAM { Target = preamp, Current = preamp, Time = 0, Curve = 0 };
+            FXSetParameters(_preampFx, &volume);
+        }
     }
 
     private void AttachSource(int source)

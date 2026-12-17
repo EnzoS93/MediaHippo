@@ -164,6 +164,9 @@
           </StackPanel>
 
           <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="10">
+            <Button x:Name="EqButton" Classes="icon" ToolTip.Tip="Equalizzatore" Click="OnEqualizerClick" Margin="0,0,6,0">
+              <v:StrokeIcon Data="{StaticResource IconEqualizer}" Width="18" Height="18" />
+            </Button>
             <v:StrokeIcon Data="{StaticResource IconVolume}" Foreground="{DynamicResource MhTextSecondary}" VerticalAlignment="Center" />
             <Slider Classes="thin" Width="110" Minimum="0" Maximum="100" Value="{Binding Volume}" VerticalAlignment="Center" />
           </StackPanel>
@@ -394,6 +397,7 @@
                 <Separator />
                 <MenuItem Header="Proprietà…" InputGesture="Alt+Enter" Click="OnPropertiesClick" />
                 <MenuItem Header="Mostra nella cartella" Click="OnShowInFolderClick" />
+                <MenuItem Header="Cerca tag e copertina online…" Click="OnOnlineTagsClick" />
                 <MenuItem Header="Organizza file…" Click="OnOrganizeClick" />
                 <MenuItem Header="Analizza volume" Click="OnAnalyzeVolumeClick" />
                 <MenuItem Header="Elimina…" InputGesture="Delete" Click="OnDeleteClick" />

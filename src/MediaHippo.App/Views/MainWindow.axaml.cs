@@ -57,6 +57,7 @@ public partial class MainWindow : Window
         {
             if (DataContext is not MainViewModel vm) return;
             BuildToolbar();
+            UpdateEqualizerButton();
             vm.RevealRequested += row =>
             {
                 TrackGrid.SelectedItem = row;
@@ -454,6 +455,32 @@ public partial class MainWindow : Window
             case "off": Vm.Player.CancelSleepTimer(); break;
             case string minutes when int.TryParse(minutes, out var m): Vm.Player.StartSleepTimer(m); break;
         }
+    }
+
+    // ---------- Equalizzatore ----------
+
+    private EqualizerWindow? _equalizer;
+
+    private void OnEqualizerClick(object? sender, RoutedEventArgs e)
+    {
+        if (_equalizer is not null) { _equalizer.Activate(); return; }
+        _equalizer = new EqualizerWindow(Vm.Services);
+        _equalizer.Changed += UpdateEqualizerButton;
+        _equalizer.Closed += (_, _) => _equalizer = null;
+        _equalizer.Show(this);
+    }
+
+    private void UpdateEqualizerButton() =>
+        EqButton.Classes.Set("active", Vm.Services.Settings.EqualizerEnabled && Vm.Services.Settings.EqualizerGains.Any(g => g != 0));
+
+    private async void OnOnlineTagsClick(object? sender, RoutedEventArgs e)
+    {
+        var rows = SelectedRows();
+        if (rows.Count == 0) return;
+        var tracks = rows.OrderBy(r => r.Number).Select(r => r.Track).ToList();
+        var dialog = new OnlineTagWindow(Vm.Services, tracks);
+        await dialog.ShowDialog(this);
+        if (dialog.Saved) Vm.AfterTrackEdited(tracks);
     }
 
     private async void OnOrganizeClick(object? sender, RoutedEventArgs e)

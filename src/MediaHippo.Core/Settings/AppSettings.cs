@@ -18,6 +18,12 @@ public sealed class AppSettings
     /// <summary>Dissolvenza incrociata tra i brani, in secondi (0 = spenta).</summary>
     public double CrossfadeSeconds { get; set; }
 
+    /// <summary>Equalizzatore acceso.</summary>
+    public bool EqualizerEnabled { get; set; }
+
+    /// <summary>Guadagno in dB delle 10 bande dell'equalizzatore.</summary>
+    public List<double> EqualizerGains { get; set; } = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
     /// <summary>Volume uniforme (ReplayGain): "Off", "Track" o "Album".</summary>
     public string ReplayGainMode { get; set; } = "Track";
 

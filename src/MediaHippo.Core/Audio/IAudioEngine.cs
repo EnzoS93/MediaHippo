@@ -42,6 +42,11 @@ public interface IAudioEngine : IDisposable
     Func<string, float>? GainProvider { get; set; }
 
     /// <summary>
+    /// Equalizzatore: guadagno in dB per ogni banda di <see cref="Equalizer.Frequencies"/>, null = spento.
+    /// </summary>
+    void SetEqualizer(IReadOnlyList<double>? gainsDb) { }
+
+    /// <summary>
     /// Decodifica tutto il file e ne misura loudness e picco, senza riprodurlo. Null se non si può aprire.
     /// </summary>
     LoudnessMeter? Analyze(string absolutePath, CancellationToken cancellation) => null;

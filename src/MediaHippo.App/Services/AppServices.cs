@@ -48,8 +48,13 @@ public sealed class AppServices : IDisposable
         var player = new Player(engine, library, paths);
         var services = new AppServices(paths, settings, database, library, scanner, player, new FolderWatcher());
         services.ApplyReplayGain();
+        services.ApplyEqualizer();
         return services;
     }
+
+    /// <summary>Passa al motore audio l'equalizzatore delle impostazioni.</summary>
+    public void ApplyEqualizer() =>
+        Player.Engine.SetEqualizer(Settings.EqualizerEnabled ? Settings.EqualizerGains : null);
 
     /// <summary>Passa al lettore le impostazioni del volume uniforme (valgono dal prossimo brano).</summary>
     public void ApplyReplayGain()

@@ -13,6 +13,20 @@ public static class CoverLoader
     private static readonly LinkedList<string> Order = new();
     private const int MaxCached = 64;
 
+    /// <summary>Dimentica le copertine di un file, dopo che è stata cambiata.</summary>
+    public static void Invalidate(string absolutePath)
+    {
+        lock (Cache)
+        {
+            var prefix = absolutePath + "|";
+            foreach (var key in Cache.Keys.Where(k => k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList())
+            {
+                Cache.Remove(key);
+                Order.Remove(key);
+            }
+        }
+    }
+
     public static Task<Bitmap?> LoadAsync(string absolutePath, int size) => Task.Run(() => Load(absolutePath, size));
 
     private static Bitmap? Load(string absolutePath, int size)
