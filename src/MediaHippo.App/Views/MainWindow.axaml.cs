@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Collections;
 using Avalonia.VisualTree;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -28,6 +29,7 @@ public partial class MainWindow : Window
                 var settings = vm.Services.Settings;
                 NowPlayingGrid.RowDefinitions[0].Height = new GridLength(Math.Clamp(settings.NowPlayingHeight, 150, 540));
                 LeftPanel.Width = Math.Clamp(settings.LeftPanelWidth, LeftMin, LeftMax);
+                AlignSearchToContent();
                 RightPanel.Width = Math.Clamp(settings.RightPanelWidth, RightMin, RightMax);
                 ApplyColumnSettings(settings.TrackColumns);
             }
@@ -45,6 +47,11 @@ public partial class MainWindow : Window
         PropertyChanged += (_, e) =>
         {
             if (e.Property == WindowStateProperty) UpdateMaximizeIcon();
+        };
+        TrackGrid.Sorting += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(SnapshotSort);
+        TrackGrid.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == DataGrid.ItemsSourceProperty) RestoreSort();
         };
         Opened += (_, _) =>
         {
@@ -240,8 +247,44 @@ public partial class MainWindow : Window
 
     private const double LeftMin = 170, LeftMax = 380, RightMin = 240, RightMax = 520;
 
-    private void OnLeftPanelDrag(object? sender, VectorEventArgs e) =>
+    // ---------- Ordinamento che resta quando la stessa vista si aggiorna ----------
+
+    private List<DataGridSortDescription> _sort = [];
+    private string _sortViewKey = "";
+
+    private void SnapshotSort()
+    {
+        _sort = TrackGrid.CollectionView?.SortDescriptions.ToList() ?? [];
+        _sortViewKey = Vm.TracksViewKey;
+    }
+
+    private void RestoreSort()
+    {
+        if (DataContext is not MainViewModel vm) return;
+        if (vm.TracksViewKey != _sortViewKey)
+        {
+            // Vista diversa: si parte dall'ordine naturale (per esempio quello della playlist).
+            _sort = [];
+            _sortViewKey = vm.TracksViewKey;
+            return;
+        }
+        var view = TrackGrid.CollectionView;
+        if (_sort.Count == 0 || view is null) return;
+        using (view.DeferRefresh())
+        {
+            view.SortDescriptions.Clear();
+            foreach (var d in _sort) view.SortDescriptions.Add(d);
+        }
+    }
+
+    private void OnLeftPanelDrag(object? sender, VectorEventArgs e)
+    {
         LeftPanel.Width = Math.Clamp(LeftPanel.Width + e.Vector.X, LeftMin, LeftMax);
+        AlignSearchToContent();
+    }
+
+    /// <summary>La ricerca inizia subito a destra della barra laterale, anche quando la si allarga o restringe.</summary>
+    private void AlignSearchToContent() => TitleBrand.Width = Math.Max(0, LeftPanel.Width - 16);
 
     private void OnRightPanelDrag(object? sender, VectorEventArgs e) =>
         RightPanel.Width = Math.Clamp(RightPanel.Width - e.Vector.X, RightMin, RightMax);
@@ -411,6 +454,15 @@ public partial class MainWindow : Window
             case "off": Vm.Player.CancelSleepTimer(); break;
             case string minutes when int.TryParse(minutes, out var m): Vm.Player.StartSleepTimer(m); break;
         }
+    }
+
+    private async void OnOrganizeClick(object? sender, RoutedEventArgs e)
+    {
+        var rows = SelectedRows();
+        if (rows.Count == 0) return;
+        var dialog = new OrganizeWindow(Vm.Services, rows.Select(r => r.Track).ToList(), Vm.Player.CurrentTrack);
+        await dialog.ShowDialog(this);
+        if (dialog.Moved) Vm.AfterTrackEdited();
     }
 
     private async void OnAnalyzeVolumeClick(object? sender, RoutedEventArgs e) =>

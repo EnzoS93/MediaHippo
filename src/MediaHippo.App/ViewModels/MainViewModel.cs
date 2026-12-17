@@ -77,6 +77,12 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial NavItem? SelectedPlaylist { get; set; }
     [ObservableProperty] public partial GroupItem? SelectedGroup { get; set; }
     [ObservableProperty] public partial IReadOnlyList<TrackRow> Tracks { get; set; } = [];
+
+    /// <summary>
+    /// Identifica la vista mostrata in <see cref="Tracks"/>: se resta uguale (scansione, ricerca, modifica dei tag)
+    /// la tabella mantiene l'ordinamento scelto dall'utente.
+    /// </summary>
+    public string TracksViewKey { get; private set; } = "";
     [ObservableProperty] public partial string SearchText { get; set; } = "";
     [ObservableProperty] public partial string Heading { get; set; } = "Brani";
     [ObservableProperty] public partial string Summary { get; set; } = "";
@@ -144,8 +150,14 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnSelectedGroupChanged(GroupItem? value) => RefreshTracks();
 
+    public bool HasSearchText => !string.IsNullOrEmpty(SearchText);
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = "";
+
     partial void OnSearchTextChanged(string value)
     {
+        OnPropertyChanged(nameof(HasSearchText));
         _searchDebounce.Stop();
         _searchDebounce.Start();
     }
@@ -238,6 +250,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
             rows.Add(row);
         }
+        TracksViewKey = $"{nav.Kind}|{nav.Name}|{nav.PlaylistId}|{(ShowGroups ? SelectedGroup?.Key : null)}";
         Tracks = rows;
 
         var totalMs = tracks.Sum(t => (long)t.DurationMs);

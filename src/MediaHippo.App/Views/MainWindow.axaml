@@ -25,13 +25,22 @@
               BorderBrush="{DynamicResource MhDivider}" BorderThickness="0,0,0,1"
               PointerPressed="OnTitleBarPointerPressed" DoubleTapped="OnTitleBarDoubleTapped">
         <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Margin="16,0,0,0" VerticalAlignment="Stretch">
-          <Image Source="avares://MediaHippo/Assets/mediahippo-logo.png" Width="24" Height="24" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" Text="MediaHippo" FontWeight="Bold" FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center" />
-          <TextBox Grid.Column="2" x:Name="SearchBox" Classes="search" Width="360" Margin="40,0,0,0" VerticalAlignment="Center"
+          <!-- Logo e nome: larghi quanto la barra laterale, così la ricerca parte allineata al contenuto -->
+          <StackPanel x:Name="TitleBrand" Orientation="Horizontal" VerticalAlignment="Center" ClipToBounds="True">
+            <Image Source="avares://MediaHippo/Assets/mediahippo-logo.png" Width="24" Height="24" VerticalAlignment="Center" />
+            <TextBlock Text="MediaHippo" FontWeight="Bold" FontSize="15" Margin="12,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBox Grid.Column="2" x:Name="SearchBox" Classes="search" Width="360" Margin="28,0,0,0" VerticalAlignment="Center"
                    Text="{Binding SearchText}" PlaceholderText="Cerca brani, artisti, album…">
             <TextBox.InnerLeftContent>
               <v:StrokeIcon Data="{StaticResource IconSearch}" Width="15" Height="15" Margin="10,0,0,0" Foreground="{DynamicResource MhTextMuted}" />
             </TextBox.InnerLeftContent>
+            <TextBox.InnerRightContent>
+              <Button Classes="icon" Width="24" Height="24" Margin="0,0,4,0" ToolTip.Tip="Cancella la ricerca (Esc)"
+                      Command="{Binding ClearSearchCommand}" IsVisible="{Binding HasSearchText}" Focusable="False">
+                <v:StrokeIcon Data="{StaticResource IconPlus}" Width="13" Height="13" RenderTransform="rotate(45deg)" />
+              </Button>
+            </TextBox.InnerRightContent>
           </TextBox>
           <!-- Stato della scansione: solo testo, si accorcia se la finestra è stretta così i pulsanti restano visibili -->
           <TextBlock Grid.Column="3" Text="{Binding ScanStatus}" ToolTip.Tip="{Binding ScanStatus}" FontSize="12" Classes="muted"
@@ -385,6 +394,7 @@
                 <Separator />
                 <MenuItem Header="Proprietà…" InputGesture="Alt+Enter" Click="OnPropertiesClick" />
                 <MenuItem Header="Mostra nella cartella" Click="OnShowInFolderClick" />
+                <MenuItem Header="Organizza file…" Click="OnOrganizeClick" />
                 <MenuItem Header="Analizza volume" Click="OnAnalyzeVolumeClick" />
                 <MenuItem Header="Elimina…" InputGesture="Delete" Click="OnDeleteClick" />
               </ContextMenu>

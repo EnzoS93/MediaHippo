@@ -496,6 +496,19 @@ public sealed class LibraryDatabase : IDisposable
         Peak = r.IsDBNull(23) ? null : r.GetDouble(23),
     };
 
+    /// <summary>Cambia il percorso di un brano spostato, tenendo voti, ascolti e playlist.</summary>
+    public void UpdatePath(long trackId, string storedPath)
+    {
+        lock (_gate)
+        {
+            using var cmd = _connection.CreateCommand();
+            cmd.CommandText = "UPDATE tracks SET path = $path WHERE id = $id;";
+            cmd.Parameters.AddWithValue("$path", storedPath);
+            cmd.Parameters.AddWithValue("$id", trackId);
+            cmd.ExecuteNonQuery();
+        }
+    }
+
     /// <summary>Salva i valori di volume (ReplayGain) di più brani.</summary>
     public void SaveGains(IReadOnlyList<Track> tracks)
     {

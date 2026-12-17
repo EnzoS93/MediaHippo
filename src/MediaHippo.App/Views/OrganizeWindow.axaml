@@ -1,0 +1,55 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="using:MediaHippo.App.Views"
+        x:Class="MediaHippo.App.Views.OrganizeWindow"
+        Title="Organizza file"
+        Width="820" Height="620" MinWidth="620" MinHeight="460"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource MhBackground}">
+  <DockPanel Margin="24">
+    <!-- Intestazione -->
+    <StackPanel DockPanel.Dock="Top" Spacing="3" Margin="0,0,0,16">
+      <TextBlock x:Name="HeaderTitle" FontSize="20" FontWeight="Bold" />
+      <TextBlock Classes="secondary" FontSize="12.5" TextWrapping="Wrap"
+                 Text="Rinomina e sposta i file in base ai tag. Voti, ascolti e playlist restano. Prima di applicare controlla l'anteprima." />
+    </StackPanel>
+
+    <!-- Pulsanti -->
+    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,16,0,0">
+      <TextBlock x:Name="StatusText" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
+                 Foreground="{DynamicResource MhAccentLight}" Margin="0,0,16,0" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+        <Button Classes="pill" Content="Chiudi" IsCancel="True" Click="OnCancelClick" x:Name="CancelButton" />
+        <Button Classes="accent" Content="Sposta e rinomina" Click="OnApplyClick" x:Name="ApplyButton" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Schema e destinazione -->
+    <StackPanel DockPanel.Dock="Top" Spacing="8">
+      <TextBlock Classes="label" Text="Schema del percorso (le barre \ creano le cartelle)" FontSize="12" Foreground="{DynamicResource MhTextMuted}" />
+      <TextBox x:Name="PatternBox" TextChanged="OnPatternChanged" />
+      <WrapPanel x:Name="TokenPanel" />
+      <Grid ColumnDefinitions="Auto,*" Margin="0,4,0,0">
+        <TextBlock Text="Destinazione" FontSize="12" Foreground="{DynamicResource MhTextMuted}" VerticalAlignment="Center" Margin="0,0,12,0" />
+        <ComboBox Grid.Column="1" x:Name="DestinationBox" HorizontalAlignment="Stretch" SelectionChanged="OnDestinationChanged" />
+      </Grid>
+    </StackPanel>
+
+    <!-- Anteprima -->
+    <DockPanel Margin="0,16,0,0">
+      <TextBlock DockPanel.Dock="Top" x:Name="PreviewSummary" FontSize="12" Foreground="{DynamicResource MhTextMuted}" Margin="0,0,0,6" />
+      <Border CornerRadius="10" Background="{DynamicResource MhPanel}" BorderBrush="{DynamicResource MhDivider}" BorderThickness="1">
+        <ListBox x:Name="PreviewList" Background="Transparent">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="v:OrganizePreviewRow">
+              <StackPanel Spacing="1" Margin="0,2">
+                <TextBlock Text="{Binding To}" FontSize="12.5" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding To}" />
+                <TextBlock Text="{Binding From}" FontSize="11" Foreground="{DynamicResource MhTextMuted}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding From}" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+    </DockPanel>
+  </DockPanel>
+</Window>

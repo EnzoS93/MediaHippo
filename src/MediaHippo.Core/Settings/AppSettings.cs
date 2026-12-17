@@ -24,6 +24,9 @@ public sealed class AppSettings
     /// <summary>Correzione in dB sul volume uniforme (da -12 a +12).</summary>
     public double ReplayGainPreamp { get; set; }
 
+    /// <summary>Ultimo schema usato per organizzare i file (vuoto = predefinito).</summary>
+    public string OrganizePattern { get; set; } = "";
+
     /// <summary>Aggiorna la libreria da sola quando si aggiungono, cambiano o tolgono file mentre l'app è aperta.</summary>
     public bool WatchFolders { get; set; } = true;
 
