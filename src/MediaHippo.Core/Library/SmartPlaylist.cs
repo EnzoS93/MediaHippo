@@ -10,6 +10,8 @@ public enum SmartField
     Title, Artist, AlbumArtist, Album, Genre, Path,
     Year, Rating, PlayCount, DurationSeconds, Bitrate,
     LastPlayed, Added,
+    /// <summary>Appartenenza a un'altra playlist (valore = nome della playlist).</summary>
+    Playlist,
 }
 
 /// <summary>Confronto di una regola. Quali hanno senso dipende dal tipo di campo.</summary>
@@ -23,9 +25,12 @@ public enum SmartOperator
     InLastDays, NotInLastDays,
 }
 
-public enum SmartFieldKind { Text, Number, Date }
+public enum SmartFieldKind { Text, Number, Date, Playlist }
 
-/// <summary>Una regola: campo, confronto e valore scritto come testo.</summary>
+/// <summary>
+/// Una regola: campo, confronto e valore scritto come testo. Più valori separati da ";" valgono
+/// come "uno qualsiasi" (per i confronti negativi: "nessuno").
+/// </summary>
 public sealed class SmartRule
 {
     public SmartField Field { get; set; }
@@ -45,11 +50,18 @@ public sealed class SmartPlaylist
     public bool SortDescending { get; set; }
     public int Limit { get; set; }
 
+    /// <summary>
+    /// Ordine casuale: i brani vengono mescolati (sempre allo stesso modo nella stessa giornata)
+    /// prima di applicare il limite. Se c'è anche <see cref="SortBy"/>, il risultato viene poi ordinato.
+    /// </summary>
+    public bool Random { get; set; }
+
     public static SmartFieldKind KindOf(SmartField field) => field switch
     {
         SmartField.Year or SmartField.Rating or SmartField.PlayCount
             or SmartField.DurationSeconds or SmartField.Bitrate => SmartFieldKind.Number,
         SmartField.LastPlayed or SmartField.Added => SmartFieldKind.Date,
+        SmartField.Playlist => SmartFieldKind.Playlist,
         _ => SmartFieldKind.Text,
     };
 
@@ -57,29 +69,39 @@ public sealed class SmartPlaylist
     {
         SmartFieldKind.Number => [SmartOperator.Equals, SmartOperator.NotEquals, SmartOperator.AtLeast, SmartOperator.AtMost],
         SmartFieldKind.Date => [SmartOperator.InLastDays, SmartOperator.NotInLastDays],
+        SmartFieldKind.Playlist => [SmartOperator.Is, SmartOperator.IsNot],
         _ => [SmartOperator.Contains, SmartOperator.NotContains, SmartOperator.Is, SmartOperator.IsNot, SmartOperator.StartsWith],
     };
 
-    /// <summary>Applica le regole alla libreria. <paramref name="nowUtc"/> serve ai test.</summary>
-    public List<Track> Evaluate(IEnumerable<Track> tracks, DateTime? nowUtc = null)
+    /// <summary>
+    /// Applica le regole alla libreria. <paramref name="playlists"/> restituisce gli id dei brani di una
+    /// playlist dato il nome (null se non esiste); <paramref name="nowUtc"/> serve ai test.
+    /// </summary>
+    public List<Track> Evaluate(IEnumerable<Track> tracks, DateTime? nowUtc = null, Func<string, IReadOnlySet<long>?>? playlists = null)
     {
-        var now = (nowUtc ?? DateTime.UtcNow).Ticks;
-        var rules = Rules.Select(r => Compile(r, now)).Where(r => r is not null).Cast<Func<Track, bool>>().ToList();
+        var nowDate = nowUtc ?? DateTime.UtcNow;
+        var now = nowDate.Ticks;
+        var rules = Rules.Select(r => Compile(r, now, playlists)).Where(r => r is not null).Cast<Func<Track, bool>>().ToList();
         IEnumerable<Track> result = rules.Count == 0
             ? tracks
             : MatchAll
                 ? tracks.Where(t => rules.All(r => r(t)))
                 : tracks.Where(t => rules.Any(r => r(t)));
 
+        if (Random)
+        {
+            // Stesso miscuglio per tutta la giornata, così il conteggio e la vista non cambiano a ogni aggiornamento.
+            var seed = (int)(Fnv(ToJson()) ^ (uint)(nowDate.Year * 1000 + nowDate.DayOfYear));
+            var shuffled = result.ToArray();
+            new Random(seed).Shuffle(shuffled);
+            result = Limit > 0 ? shuffled.Take(Limit) : shuffled;
+            if (SortBy is { } by) result = Sort(result, by, SortDescending);
+            return result.ToList();
+        }
+
         if (SortBy is { } sort)
         {
-            result = KindOf(sort) == SmartFieldKind.Text
-                ? (SortDescending
-                    ? result.OrderByDescending(t => TextOf(t, sort), StringComparer.CurrentCultureIgnoreCase)
-                    : result.OrderBy(t => TextOf(t, sort), StringComparer.CurrentCultureIgnoreCase))
-                : (SortDescending
-                    ? result.OrderByDescending(t => NumberOf(t, sort))
-                    : result.OrderBy(t => NumberOf(t, sort)));
+            result = Sort(result, sort, SortDescending);
         }
         else
         {
@@ -91,10 +113,28 @@ public sealed class SmartPlaylist
         return result.ToList();
     }
 
-    private static Func<Track, bool>? Compile(SmartRule rule, long nowTicks)
+    private static IEnumerable<Track> Sort(IEnumerable<Track> result, SmartField sort, bool descending) =>
+        KindOf(sort) == SmartFieldKind.Text
+            ? (descending
+                ? result.OrderByDescending(t => TextOf(t, sort), StringComparer.CurrentCultureIgnoreCase)
+                : result.OrderBy(t => TextOf(t, sort), StringComparer.CurrentCultureIgnoreCase))
+            : (descending
+                ? result.OrderByDescending(t => NumberOf(t, sort))
+                : result.OrderBy(t => NumberOf(t, sort)));
+
+    private static uint Fnv(string text)
+    {
+        var hash = 2166136261u;
+        foreach (var c in text) hash = (hash ^ c) * 16777619u;
+        return hash;
+    }
+
+    private static Func<Track, bool>? Compile(SmartRule rule, long nowTicks, Func<string, IReadOnlySet<long>?>? playlists)
     {
         var field = rule.Field;
-        var value = rule.Value.Trim();
+        var values = rule.Value.Split(';', StringSplitOptions.TrimEntries);
+        // Un valore vuoto resta un valore (es. "è" vuoto = campo sconosciuto); i vuoti in mezzo a una lista si ignorano.
+        if (values.Length > 1) values = values.Where(v => v.Length > 0).DefaultIfEmpty("").ToArray();
         switch (KindOf(field))
         {
             case SmartFieldKind.Text:
@@ -102,28 +142,44 @@ public sealed class SmartPlaylist
                 var cmp = StringComparison.CurrentCultureIgnoreCase;
                 return rule.Operator switch
                 {
-                    SmartOperator.Contains => t => TextOf(t, field).Contains(value, cmp),
-                    SmartOperator.NotContains => t => !TextOf(t, field).Contains(value, cmp),
-                    SmartOperator.Is => t => string.Equals(TextOf(t, field), value, cmp),
-                    SmartOperator.IsNot => t => !string.Equals(TextOf(t, field), value, cmp),
-                    SmartOperator.StartsWith => t => TextOf(t, field).StartsWith(value, cmp),
+                    SmartOperator.Contains => t => values.Any(v => TextOf(t, field).Contains(v, cmp)),
+                    SmartOperator.NotContains => t => !values.Any(v => TextOf(t, field).Contains(v, cmp)),
+                    SmartOperator.Is => t => values.Any(v => string.Equals(TextOf(t, field), v, cmp)),
+                    SmartOperator.IsNot => t => !values.Any(v => string.Equals(TextOf(t, field), v, cmp)),
+                    SmartOperator.StartsWith => t => values.Any(v => TextOf(t, field).StartsWith(v, cmp)),
                     _ => null,
                 };
             }
             case SmartFieldKind.Number:
             {
-                if (!double.TryParse(value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var n)) return null;
+                var numbers = new List<double>();
+                foreach (var v in values)
+                    if (double.TryParse(v.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)) numbers.Add(parsed);
+                if (numbers.Count == 0) return null;
+                var n = numbers[0];
                 return rule.Operator switch
                 {
-                    SmartOperator.Equals => t => NumberOf(t, field) == n,
-                    SmartOperator.NotEquals => t => NumberOf(t, field) != n,
+                    SmartOperator.Equals => t => numbers.Contains(NumberOf(t, field)),
+                    SmartOperator.NotEquals => t => !numbers.Contains(NumberOf(t, field)),
                     SmartOperator.AtLeast => t => NumberOf(t, field) >= n,
                     SmartOperator.AtMost => t => NumberOf(t, field) <= n,
                     _ => null,
                 };
             }
+            case SmartFieldKind.Playlist:
+            {
+                if (playlists is null) return null;
+                var sets = values.Select(playlists).Where(s => s is not null).Cast<IReadOnlySet<long>>().ToList();
+                return rule.Operator switch
+                {
+                    SmartOperator.Is => t => sets.Any(s => s.Contains(t.Id)),
+                    SmartOperator.IsNot => t => !sets.Any(s => s.Contains(t.Id)),
+                    _ => null,
+                };
+            }
             default:
             {
+                var value = values[0];
                 if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var days)) return null;
                 var since = nowTicks - TimeSpan.FromDays(days).Ticks;
                 return rule.Operator switch

@@ -188,7 +188,7 @@ public sealed partial class MainViewModel : ObservableObject
                 break;
             case NavKind.Playlist:
                 tracks = nav.Smart is { } smart
-                    ? smart.Evaluate(_services.Library.Snapshot())
+                    ? Membership().Evaluate(smart)
                     : _services.Library.GetMany(_services.Database.LoadPlaylistTrackIds(nav.PlaylistId));
                 if (nav.IsSmart) nav.Count = tracks.Count.ToString("N0");
                 if (!string.IsNullOrWhiteSpace(SearchText))
@@ -435,7 +435,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void LoadPlaylists()
     {
         Playlists.Clear();
-        var all = _services.Library.Snapshot();
+        var membership = Membership();
         foreach (var (id, name, rules) in _services.Database.LoadAllPlaylists())
         {
             var smart = SmartPlaylist.FromJson(rules);
@@ -443,7 +443,7 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 Smart = smart,
             };
-            item.Count = (smart is null ? _services.Database.LoadPlaylistTrackIds(id).Count : smart.Evaluate(all).Count).ToString("N0");
+            item.Count = (smart is null ? _services.Database.LoadPlaylistTrackIds(id).Count : membership.Evaluate(smart).Count).ToString("N0");
             Playlists.Add(item);
         }
     }
@@ -452,7 +452,13 @@ public sealed partial class MainViewModel : ObservableObject
     public IEnumerable<NavItem> ManualPlaylists => Playlists.Where(p => !p.IsSmart);
 
     /// <summary>Brani che soddisfano le regole, per l'anteprima nell'editor.</summary>
-    public int CountSmart(SmartPlaylist smart) => smart.Evaluate(_services.Library.Snapshot()).Count;
+    public int CountSmart(SmartPlaylist smart) => Membership().Evaluate(smart).Count;
+
+    /// <summary>Per valutare le playlist automatiche, anche quelle con regole "è nella playlist".</summary>
+    private PlaylistMembership Membership() => new(_services.Database, _services.Library.Snapshot());
+
+    /// <summary>I nomi delle playlist, per i suggerimenti dell'editor di regole.</summary>
+    public IReadOnlyList<string> PlaylistNames => Playlists.Select(p => p.Name).ToList();
 
     public NavItem CreateSmartPlaylist(string name, SmartPlaylist smart)
     {
@@ -476,9 +482,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Ricalcola il numero di brani delle playlist automatiche (dopo voti, ascolti, scansioni).</summary>
     private void RefreshSmartCounts()
     {
-        var all = _services.Library.Snapshot();
+        var membership = Membership();
         foreach (var playlist in Playlists)
-            if (playlist.Smart is { } smart) playlist.Count = smart.Evaluate(all).Count.ToString("N0");
+            if (playlist.Smart is { } smart) playlist.Count = membership.Evaluate(smart).Count.ToString("N0");
     }
 
     public NavItem CreatePlaylist(string name)
@@ -536,7 +542,7 @@ public sealed partial class MainViewModel : ObservableObject
     public void ExportPlaylist(NavItem playlist, string file)
     {
         var tracks = playlist.Smart is { } smart
-            ? smart.Evaluate(_services.Library.Snapshot())
+            ? Membership().Evaluate(smart)
             : _services.Library.GetMany(_services.Database.LoadPlaylistTrackIds(playlist.PlaylistId));
         M3uPlaylist.Export(file, tracks.Select(t => (_services.Paths.ToAbsolute(t.Path), t)));
     }

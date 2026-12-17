@@ -14,7 +14,7 @@ public partial class SmartPlaylistWindow : Window
         (SmartField.Album, "Album"), (SmartField.Genre, "Genere"), (SmartField.Year, "Anno"),
         (SmartField.Rating, "Voto (stelle)"), (SmartField.PlayCount, "Ascolti"), (SmartField.LastPlayed, "Ultimo ascolto"),
         (SmartField.Added, "Aggiunto"), (SmartField.DurationSeconds, "Durata (secondi)"), (SmartField.Bitrate, "Bitrate (kbps)"),
-        (SmartField.Path, "Percorso"),
+        (SmartField.Path, "Percorso"), (SmartField.Playlist, "Playlist"),
     ];
 
     private static string OperatorLabel(SmartOperator op) => op switch
@@ -48,7 +48,9 @@ public partial class SmartPlaylistWindow : Window
         NameBox.TextChanged += (_, _) => UpdatePreview();
 
         SortBox.Items.Add(new ComboBoxItem { Content = "Album (predefinito)" });
-        foreach (var (_, label) in Fields) SortBox.Items.Add(new ComboBoxItem { Content = label });
+        foreach (var (field, label) in Fields)
+            if (field != SmartField.Playlist) SortBox.Items.Add(new ComboBoxItem { Content = label });
+        SortBox.Items.Add(new ComboBoxItem { Content = "Casuale" });
 
         var smart = existing ?? new SmartPlaylist
         {
@@ -59,7 +61,8 @@ public partial class SmartPlaylistWindow : Window
             ],
         };
         MatchBox.SelectedIndex = smart.MatchAll ? 0 : 1;
-        SortBox.SelectedIndex = smart.SortBy is { } sort ? Array.FindIndex(Fields, f => f.Field == sort) + 1 : 0;
+        SortBox.SelectedIndex = smart.Random ? RandomSortIndex
+            : smart.SortBy is { } sort ? Array.FindIndex(Fields, f => f.Field == sort) + 1 : 0;
         SortDirBox.SelectedIndex = smart.SortDescending ? 1 : 0;
         LimitBox.Text = smart.Limit > 0 ? smart.Limit.ToString() : "";
         foreach (var rule in smart.Rules) AddRow(rule);
@@ -67,6 +70,9 @@ public partial class SmartPlaylistWindow : Window
         UpdatePreview();
         Opened += (_, _) => NameBox.Focus();
     }
+
+    /// <summary>"Casuale" è l'ultima voce di "Ordina per", dopo "Album (predefinito)" e i campi tranne Playlist.</summary>
+    private static int RandomSortIndex => Fields.Length;
 
     /// <summary>Il risultato, impostato quando l'utente salva.</summary>
     public SmartPlaylist? Result { get; private set; }
@@ -133,8 +139,9 @@ public partial class SmartPlaylistWindow : Window
         row.ValueBox.PlaceholderText = SmartPlaylist.KindOf(field) switch
         {
             SmartFieldKind.Date => "giorni, es. 30",
-            SmartFieldKind.Number => "numero",
-            _ => "testo",
+            SmartFieldKind.Number => "numero; più valori separati da ;",
+            SmartFieldKind.Playlist => "nome della playlist",
+            _ => "testo; più valori separati da ;",
         };
     }
 
@@ -159,7 +166,8 @@ public partial class SmartPlaylistWindow : Window
                 Operator = r.Operators[Math.Max(0, r.OperatorBox.SelectedIndex)],
                 Value = (r.ValueBox.Text ?? "").Trim(),
             }).ToList(),
-            SortBy = sortIndex > 0 ? Fields[sortIndex - 1].Field : null,
+            SortBy = sortIndex > 0 && sortIndex != RandomSortIndex ? Fields[sortIndex - 1].Field : null,
+            Random = sortIndex == RandomSortIndex,
             SortDescending = SortDirBox.SelectedIndex == 1,
             Limit = int.TryParse(LimitBox.Text, out var limit) && limit > 0 ? limit : 0,
         };

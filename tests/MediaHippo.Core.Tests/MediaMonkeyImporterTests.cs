@@ -68,7 +68,9 @@ public sealed class MediaMonkeyImporterTests : IDisposable
             Assert.Equal(2, result.Matched);
             Assert.Equal(1, result.NotFound);
             Assert.Equal(1, result.PlaylistsImported);
-            Assert.Equal(1, result.AutoPlaylistsSkipped);
+            Assert.Equal(1, result.AutoPlaylistsImported);
+            // Senza regole leggibili la playlist automatica viene creata vuota e segnalata.
+            Assert.Equal(["Più ascoltati"], result.AutoPlaylistsWithSkippedRules);
 
             var tracks = db.LoadAllTracks().ToDictionary(t => t.Title);
             var corsa = tracks["Ultima corsa"];
@@ -78,8 +80,14 @@ public sealed class MediaMonkeyImporterTests : IDisposable
             Assert.Equal(new DateTime(2023, 3, 15), new DateTime(corsa.AddedTicks));
             Assert.Equal(5, tracks["Spostata"].Rating);
 
-            var playlist = db.LoadPlaylists().Single();
+            var playlist = db.LoadPlaylists().Single(p => p.Name != "Più ascoltati");
             Assert.Equal("Auto / Viaggio", playlist.Name);
+
+            // Una seconda importazione non duplica le playlist.
+            var again = new MediaMonkeyImporter(db, library).Import(_mmPath, new MediaMonkeyImportOptions());
+            Assert.Equal(0, again.PlaylistsImported);
+            Assert.Equal(0, again.AutoPlaylistsImported);
+            Assert.Equal(2, db.LoadPlaylists().Count);
             Assert.Equal([tracks["Spostata"].Id, corsa.Id], db.LoadPlaylistTrackIds(playlist.Id));
         }
     }

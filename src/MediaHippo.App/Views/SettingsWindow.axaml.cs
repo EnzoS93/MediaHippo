@@ -86,9 +86,9 @@ public partial class SettingsWindow : Window
             var text = $"Brani in MediaMonkey: {r.SongsInMediaMonkey:N0}. Abbinati: {r.Matched:N0}. " +
                        $"Statistiche aggiornate: {r.StatisticsUpdated:N0}. ";
             if (options.OverwriteTags) text += $"Tag aggiornati: {r.TagsUpdated:N0}. ";
-            text += $"Playlist importate: {r.PlaylistsImported:N0}";
-            if (r.AutoPlaylistsSkipped > 0) text += $" (saltate {r.AutoPlaylistsSkipped:N0} automatiche)";
-            text += ".";
+            text += $"Playlist importate: {r.PlaylistsImported:N0}, automatiche: {r.AutoPlaylistsImported:N0}.";
+            if (r.AutoPlaylistsWithSkippedRules.Count > 0)
+                text += $"\nRegole non convertite (controlla queste playlist): {string.Join(", ", r.AutoPlaylistsWithSkippedRules)}";
             if (r.NotFound > 0)
                 text += $"\nNon trovati in MediaHippo: {r.NotFound:N0}, per esempio {r.NotFoundSamples.FirstOrDefault()}";
             MmResult.Text = text;

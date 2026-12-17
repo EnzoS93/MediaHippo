@@ -7,7 +7,7 @@ public sealed record MediaMonkeyImportOptions
     /// <summary>Importa valutazioni, numero di ascolti, ultimo ascolto e data di aggiunta.</summary>
     public bool ImportStatistics { get; init; } = true;
 
-    /// <summary>Importa le playlist manuali (le playlist automatiche vengono saltate).</summary>
+    /// <summary>Importa le playlist manuali e quelle automatiche (convertendo le regole).</summary>
     public bool ImportPlaylists { get; init; } = true;
 
     /// <summary>Sovrascrive titolo, artisti, album, genere e anno con i valori di MediaMonkey.</summary>
@@ -21,7 +21,8 @@ public sealed record MediaMonkeyImportResult(
     int StatisticsUpdated,
     int TagsUpdated,
     int PlaylistsImported,
-    int AutoPlaylistsSkipped,
+    int AutoPlaylistsImported,
+    IReadOnlyList<string> AutoPlaylistsWithSkippedRules,
     IReadOnlyList<string> NotFoundSamples);
 
 /// <summary>
@@ -110,14 +111,13 @@ public sealed class MediaMonkeyImporter
         }
         _database.UpdateImportedProperties(updates, options.OverwriteTags);
 
-        var playlists = 0;
-        var autoSkipped = 0;
+        var playlists = (Imported: 0, AutoImported: 0, Partial: new List<string>());
         if (options.ImportPlaylists && Columns(mm, "Playlists").Contains("PlaylistName"))
-            (playlists, autoSkipped) = ImportPlaylists(mm, matchedById);
+            playlists = ImportPlaylists(mm, matchedById);
 
         _library.Load();
         return new MediaMonkeyImportResult(songs.Count, matchedById.Count, songs.Count - matchedById.Count,
-            statsUpdated, tagsUpdated, playlists, autoSkipped, notFound);
+            statsUpdated, tagsUpdated, playlists.Imported, playlists.AutoImported, playlists.Partial, notFound);
     }
 
     // ---------- Lettura del database di MediaMonkey ----------
@@ -233,22 +233,24 @@ public sealed class MediaMonkeyImporter
         return changed;
     }
 
-    private (int Imported, int AutoSkipped) ImportPlaylists(SqliteConnection mm, Dictionary<long, Track> matched)
+    private (int Imported, int AutoImported, List<string> Partial) ImportPlaylists(SqliteConnection mm, Dictionary<long, Track> matched)
     {
         var columns = Columns(mm, "Playlists");
         var hasParent = columns.Contains("ParentPlaylist");
         var hasAuto = columns.Contains("IsAutoPlaylist");
-        var playlists = new List<(long Id, string Name, long Parent, bool Auto)>();
+        var playlists = new List<(long Id, string Name, long Parent, bool Auto, string? Ini, string? Json)>();
         using (var cmd = mm.CreateCommand())
         {
             cmd.CommandText = $"""
-                SELECT IDPlaylist, PlaylistName, {(hasParent ? "ParentPlaylist" : "0")}, {(hasAuto ? "IsAutoPlaylist" : "0")}
+                SELECT IDPlaylist, PlaylistName, {(hasParent ? "ParentPlaylist" : "0")}, {(hasAuto ? "IsAutoPlaylist" : "0")},
+                       {(columns.Contains("QueryData") ? "QueryData" : "NULL")}, {(columns.Contains("QueryDataJSON") ? "QueryDataJSON" : "NULL")}
                 FROM Playlists;
                 """;
             using var r = cmd.ExecuteReader();
             while (r.Read())
                 playlists.Add((r.GetInt64(0), r.IsDBNull(1) ? "Playlist" : r.GetString(1),
-                    r.IsDBNull(2) ? 0 : Convert.ToInt64(r.GetValue(2)), !r.IsDBNull(3) && Convert.ToInt64(r.GetValue(3)) != 0));
+                    r.IsDBNull(2) ? 0 : Convert.ToInt64(r.GetValue(2)), !r.IsDBNull(3) && Convert.ToInt64(r.GetValue(3)) != 0,
+                    Text(r, 4), Text(r, 5)));
         }
 
         var byId = playlists.ToDictionary(p => p.Id);
@@ -265,11 +267,16 @@ public sealed class MediaMonkeyImporter
         }
 
         var existing = _database.LoadPlaylists().Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        int imported = 0, autoSkipped = 0;
+        // Una playlist con lo stesso nome già presente (per esempio da un'importazione precedente) non viene
+        // duplicata: le regole che la nominano useranno quella esistente.
+        var existingAtStart = existing.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // Nome in MediaHippo di ogni playlist importata, per le regole "è nella playlist".
+        var importedNames = new Dictionary<long, string>();
+        int imported = 0, autoImported = 0;
         var orderColumn = Columns(mm, "PlaylistSongs").Contains("SongOrder") ? "SongOrder" : "rowid";
-        foreach (var playlist in playlists)
+        foreach (var playlist in playlists.Where(p => !p.Auto))
         {
-            if (playlist.Auto) { autoSkipped++; continue; }
             var trackIds = new List<long>();
             using (var cmd = mm.CreateCommand())
             {
@@ -283,14 +290,28 @@ public sealed class MediaMonkeyImporter
             if (trackIds.Count == 0) continue;
 
             var name = FullName(playlist.Id);
-            var unique = name;
-            for (var n = 2; existing.Contains(unique); n++) unique = $"{name} ({n})";
-            existing.Add(unique);
-
-            var id = _database.CreatePlaylist(unique);
+            importedNames[playlist.Id] = name;
+            if (!existing.Add(name)) continue;
+            var id = _database.CreatePlaylist(name);
             _database.SavePlaylistTracks(id, trackIds);
             imported++;
         }
-        return (imported, autoSkipped);
+
+        // Le playlist automatiche possono rimandare l'una all'altra: prima si decidono tutti i nomi.
+        var autos = playlists.Where(p => p.Auto).ToList();
+        foreach (var playlist in autos) importedNames[playlist.Id] = FullName(playlist.Id);
+        var partial = new List<string>();
+        foreach (var playlist in autos)
+        {
+            var name = importedNames[playlist.Id];
+            if (existingAtStart.Contains(name) || !existing.Add(name)) continue;
+            var converted = MediaMonkeySmartConverter.Convert(playlist.Json, playlist.Ini,
+                id => importedNames.TryGetValue(id, out var n) ? n : null);
+            var id = _database.CreatePlaylist(name);
+            _database.SavePlaylistRules(id, (converted?.Smart ?? new SmartPlaylist()).ToJson());
+            if (converted is null || converted.SkippedRules > 0) partial.Add(name);
+            autoImported++;
+        }
+        return (imported, autoImported, partial);
     }
 }

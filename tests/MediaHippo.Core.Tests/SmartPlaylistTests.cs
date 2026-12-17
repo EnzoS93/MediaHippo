@@ -92,4 +92,33 @@ public sealed class SmartPlaylistTests
         Assert.Null(all.Single(p => p.Id == normal).Rules);
         Assert.NotNull(all.Single(p => p.Id == auto).Rules);
     }
+
+    [Fact]
+    public void MultipleValuesMeanAnyOf()
+    {
+        var smart = new SmartPlaylist { Rules = [new() { Field = SmartField.Genre, Operator = SmartOperator.Is, Value = "pop; indie rock" }] };
+        Assert.Equal(["Quattro", "Tre"], smart.Evaluate(Library, Now).Select(t => t.Title).Order());
+
+        var none = new SmartPlaylist { Rules = [new() { Field = SmartField.Rating, Operator = SmartOperator.NotEquals, Value = "5;2" }] };
+        Assert.Equal(["Due"], none.Evaluate(Library, Now).Select(t => t.Title));
+    }
+
+    [Fact]
+    public void PlaylistRuleUsesLookup()
+    {
+        var tracks = Library.Select((t, i) => { t.Id = i + 1; return t; }).ToList();
+        var set = new HashSet<long> { 1, 3 };
+        var smart = new SmartPlaylist { Rules = [new() { Field = SmartField.Playlist, Operator = SmartOperator.IsNot, Value = "Preferite" }] };
+        var titles = smart.Evaluate(tracks, Now, name => name == "Preferite" ? set : null).Select(t => t.Title);
+        Assert.Equal(["Due", "Quattro"], titles.Order());
+    }
+
+    [Fact]
+    public void RandomIsStableWithinTheDay()
+    {
+        var smart = new SmartPlaylist { Random = true, Limit = 2 };
+        var first = smart.Evaluate(Library, Now).Select(t => t.Title).ToList();
+        Assert.Equal(2, first.Count);
+        Assert.Equal(first, smart.Evaluate(Library, Now.AddHours(3)).Select(t => t.Title).ToList());
+    }
 }
