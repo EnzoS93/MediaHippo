@@ -105,4 +105,23 @@ public sealed class FileOrganizerTests : IDisposable
 
         Assert.Equal(Path.Combine(dir, "01 - Corsa.mp3"), plan.Single().To);
     }
+
+    [Fact]
+    public void EmptiedFoldersAreRemovedButNotTheMusicFolder()
+    {
+        var dir = Path.Combine(Music, "a", "b");
+        var other = Path.Combine(_root, "Altra");
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "x.mp3"), "a");
+        var paths = new PortablePaths(Path.Combine(_root, "App"));
+        using var db = LibraryDatabase.InMemory();
+        db.UpsertTracks([new Track { Path = paths.ToStored(Path.Combine(dir, "x.mp3")), Title = "Corsa", ModifiedTicks = 1 }]);
+        var organizer = new FileOrganizer(db, paths);
+
+        organizer.Execute(organizer.Plan(db.LoadAllTracks(), "<Titolo>", [Music], other));
+
+        Assert.True(File.Exists(Path.Combine(other, "Corsa.mp3")));
+        Assert.False(Directory.Exists(Path.Combine(Music, "a")));
+        Assert.True(Directory.Exists(Music));
+    }
 }

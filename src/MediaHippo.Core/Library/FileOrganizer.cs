@@ -19,6 +19,9 @@ public sealed record OrganizeResult(int Moved, int Unchanged, IReadOnlyList<stri
 /// </summary>
 public sealed class FileOrganizer(LibraryDatabase database, PortablePaths paths)
 {
+    // Cartelle musicali e destinazioni: non vengono mai tolte, anche se restano vuote.
+    private readonly HashSet<string> _protected = new(StringComparer.OrdinalIgnoreCase);
+
     public const string DefaultPattern = @"<Artista album>\<Album>\<Traccia> - <Titolo>";
 
     /// <summary>Destinazione speciale: il file resta nella sua cartella e cambia solo nome (ultima parte dello schema).</summary>
@@ -49,6 +52,9 @@ public sealed class FileOrganizer(LibraryDatabase database, PortablePaths paths)
     public List<FileMove> Plan(IEnumerable<Track> tracks, string pattern, IReadOnlyList<string> libraryRoots, string? destinationRoot)
     {
         var roots = libraryRoots.Select(r => Path.TrimEndingDirectorySeparator(Path.GetFullPath(r))).ToList();
+        _protected.UnionWith(roots);
+        if (destinationRoot is not null && destinationRoot != KeepFolder)
+            _protected.Add(Path.TrimEndingDirectorySeparator(Path.GetFullPath(destinationRoot)));
         var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var wanted = new List<(Track Track, string From, string To)>();
         foreach (var track in tracks.Distinct())
@@ -182,7 +188,7 @@ public sealed class FileOrganizer(LibraryDatabase database, PortablePaths paths)
         }
 
         foreach (var (dir, targets) in sourceDirs)
-            TidyFolder(dir, targets.Count == 1 ? targets.First() : null, log, errors);
+            TidyFolder(dir, targets.Count == 1 ? targets.First() : null, log, errors, _protected);
 
         string? logPath = null;
         if (moved > 0)
@@ -195,11 +201,12 @@ public sealed class FileOrganizer(LibraryDatabase database, PortablePaths paths)
     }
 
     /// <summary>Se nella cartella restano solo file "di contorno", li porta dove sono andati i brani e la toglie.</summary>
-    private static void TidyFolder(string dir, string? target, StringBuilder log, List<string> errors)
+    private static void TidyFolder(string dir, string? target, StringBuilder log, List<string> errors, HashSet<string> keep)
     {
         try
         {
-            while (Directory.Exists(dir) && !Directory.EnumerateDirectories(dir).Any())
+            while (Directory.Exists(dir) && !keep.Contains(Path.TrimEndingDirectorySeparator(dir))
+                   && Path.GetPathRoot(dir) != dir && !Directory.EnumerateDirectories(dir).Any())
             {
                 var files = Directory.GetFiles(dir);
                 if (files.Any(f => !Companions.Contains(Path.GetExtension(f)))) return;
