@@ -62,6 +62,8 @@ public sealed class MusicLibrary
                     t.TrackGain ??= existing.TrackGain;
                     t.AlbumGain ??= existing.AlbumGain;
                     t.Peak ??= existing.Peak;
+                    t.Quality ??= existing.Quality;
+                    t.QualityCutoffHz ??= existing.QualityCutoffHz;
                 }
                 _byId[t.Id] = t;
             }
@@ -162,8 +164,21 @@ public sealed class MusicLibrary
         _database.SetRating(track.Id, track.Rating);
     }
 
+    /// <summary>Segna che il brano non si è potuto riprodurre (o, con null, che ora funziona).</summary>
+    public void SetPlayError(Track track, string? reason)
+    {
+        if (track.PlayError == reason) return;
+        track.PlayError = reason;
+        _database.SetPlayError(track.Id, reason);
+        PlayErrorsChanged?.Invoke();
+    }
+
+    /// <summary>Un brano è stato segnato come non riproducibile, o è tornato a funzionare.</summary>
+    public event Action? PlayErrorsChanged;
+
     public void RecordPlay(Track track)
     {
+        SetPlayError(track, null);
         var now = DateTime.UtcNow;
         track.PlayCount++;
         track.LastPlayedTicks = now.Ticks;

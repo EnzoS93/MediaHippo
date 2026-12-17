@@ -337,6 +337,13 @@
                   <TextBlock Text="Seleziona le copie da eliminare" />
                 </StackPanel>
               </Button>
+              <Button Classes="pill cmd" Command="{Binding AnalyzeMissingQualityCommand}" IsVisible="{Binding IsHealthView}"
+                      ToolTip.Tip="Ascolta 30 secondi di ogni file senza perdita non ancora controllato e trova i falsi lossless e i falsi 24 bit">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <v:StrokeIcon Data="{StaticResource IconHealth}" Width="15" Height="15" />
+                  <TextBlock Text="Analizza i file lossless" />
+                </StackPanel>
+              </Button>
               <Button Classes="pill cmd" Command="{Binding EnqueueAllCommand}" IsVisible="{Binding ShowEnqueueAll}"
                       ToolTip.Tip="Aggiungi in fondo alla coda tutti i brani della vista">
                 <StackPanel Orientation="Horizontal" Spacing="7">
@@ -400,6 +407,7 @@
                 <MenuItem Header="Cerca tag e copertina online…" Click="OnOnlineTagsClick" />
                 <MenuItem Header="Organizza file…" Click="OnOrganizeClick" />
                 <MenuItem Header="Analizza volume" Click="OnAnalyzeVolumeClick" />
+                <MenuItem Header="Analizza qualità (falsi lossless)" Click="OnAnalyzeQualityClick" />
                 <MenuItem Header="Elimina…" InputGesture="Delete" Click="OnDeleteClick" />
               </ContextMenu>
             </DataGrid.ContextMenu>
@@ -424,6 +432,7 @@
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
+              <DataGridTextColumn Header="Problema" Tag="issue" Width="320" Binding="{Binding Note}" IsVisible="False" x:DataType="vm:TrackRow" />
               <DataGridTextColumn Header="Artista" Tag="artist" Width="180" Binding="{Binding Artist}" x:DataType="vm:TrackRow" />
               <DataGridTextColumn Header="Album" Tag="album" Width="180" Binding="{Binding Album}" x:DataType="vm:TrackRow" />
               <DataGridTextColumn Header="Artista album" Tag="albumartist" Width="170" Binding="{Binding AlbumArtist}" x:DataType="vm:TrackRow" />

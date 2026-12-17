@@ -13,6 +13,7 @@ public static class ToolbarActions
         new("rate-playing-5", "Cinque stelle al brano in riproduzione", "IconStar"),
         new("properties-playing", "Proprietà del brano in riproduzione", "IconInfo"),
         new("properties-selected", "Proprietà del brano selezionato", "IconInfo"),
+        new("online-tags-selected", "Cerca tag e copertina online per i brani selezionati", "IconGlobe"),
         new("show-playing", "Vai al brano in riproduzione", "IconTarget"),
         new("play-next", "Riproduci dopo i brani selezionati", "IconPlayNext"),
         new("enqueue", "Aggiungi alla coda i brani selezionati", "IconQueue"),

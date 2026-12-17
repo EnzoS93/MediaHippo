@@ -10,6 +10,7 @@ public enum NavKind
     Grouped,
     Playlist,
     Duplicates,
+    Health,
     Queue,
 }
 

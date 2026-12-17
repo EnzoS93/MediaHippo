@@ -8,7 +8,7 @@ namespace MediaHippo.Core.Library;
 /// </summary>
 public sealed class LibraryDatabase : IDisposable
 {
-    public const int SchemaVersion = 4;
+    public const int SchemaVersion = 5;
 
     private readonly SqliteConnection _connection;
     private readonly Lock _gate = new();
@@ -50,6 +50,9 @@ public sealed class LibraryDatabase : IDisposable
         // v4: volume uniforme (ReplayGain), in dB; null = non disponibile.
         if (version < 4)
             Execute("ALTER TABLE tracks ADD COLUMN track_gain REAL; ALTER TABLE tracks ADD COLUMN album_gain REAL; ALTER TABLE tracks ADD COLUMN peak REAL;");
+        // v5: analisi della qualità dei file senza perdita (falsi lossless e falsi 24 bit) e file non riproducibili.
+        if (version < 5)
+            Execute("ALTER TABLE tracks ADD COLUMN quality INTEGER; ALTER TABLE tracks ADD COLUMN quality_cutoff INTEGER; ALTER TABLE tracks ADD COLUMN play_error TEXT;");
         Execute($"PRAGMA user_version = {SchemaVersion};");
     }
 
@@ -121,7 +124,7 @@ public sealed class LibraryDatabase : IDisposable
     private const string TrackColumns = """
         id, path, file_size, modified, title, artist, album_artist, album, genre, year,
         track_no, disc_no, duration_ms, bitrate, sample_rate, codec, rating, play_count,
-        last_played, added, has_cover, track_gain, album_gain, peak
+        last_played, added, has_cover, track_gain, album_gain, peak, quality, quality_cutoff, play_error
         """;
 
     /// <summary>Carica tutta la libreria in memoria.</summary>
@@ -217,7 +220,9 @@ public sealed class LibraryDatabase : IDisposable
                     -- I valori di volume dei tag vincono; se il file non li ha restano quelli importati o analizzati.
                     track_gain = COALESCE(excluded.track_gain, tracks.track_gain),
                     album_gain = COALESCE(excluded.album_gain, tracks.album_gain),
-                    peak = COALESCE(excluded.peak, tracks.peak)
+                    peak = COALESCE(excluded.peak, tracks.peak),
+                    -- File riletto: l'errore di riproduzione si ricontrolla alla prossima riproduzione.
+                    play_error = NULL
                 RETURNING id;
                 """;
             var p = new Dictionary<string, SqliteParameter>();
@@ -281,6 +286,19 @@ public sealed class LibraryDatabase : IDisposable
             using var cmd = _connection.CreateCommand();
             cmd.CommandText = "UPDATE tracks SET rating = $r WHERE id = $id;";
             cmd.Parameters.AddWithValue("$r", Math.Clamp(rating, 0, 10));
+            cmd.Parameters.AddWithValue("$id", trackId);
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Segna (o toglie, con null) il motivo per cui un brano non si riproduce.</summary>
+    public void SetPlayError(long trackId, string? reason)
+    {
+        lock (_gate)
+        {
+            using var cmd = _connection.CreateCommand();
+            cmd.CommandText = "UPDATE tracks SET play_error = $e WHERE id = $id;";
+            cmd.Parameters.AddWithValue("$e", (object?)reason ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$id", trackId);
             cmd.ExecuteNonQuery();
         }
@@ -494,6 +512,9 @@ public sealed class LibraryDatabase : IDisposable
         TrackGain = r.IsDBNull(21) ? null : r.GetDouble(21),
         AlbumGain = r.IsDBNull(22) ? null : r.GetDouble(22),
         Peak = r.IsDBNull(23) ? null : r.GetDouble(23),
+        Quality = r.IsDBNull(24) ? null : (AudioQuality)r.GetInt32(24),
+        QualityCutoffHz = r.IsDBNull(25) ? null : r.GetInt32(25),
+        PlayError = r.IsDBNull(26) ? null : r.GetString(26),
     };
 
     /// <summary>Cambia il percorso di un brano spostato, tenendo voti, ascolti e playlist.</summary>
@@ -529,6 +550,30 @@ public sealed class LibraryDatabase : IDisposable
                 tg.Value = (object?)t.TrackGain ?? DBNull.Value;
                 ag.Value = (object?)t.AlbumGain ?? DBNull.Value;
                 pk.Value = (object?)t.Peak ?? DBNull.Value;
+                cmd.ExecuteNonQuery();
+            }
+            tx.Commit();
+        }
+    }
+
+    /// <summary>Salva l'esito dell'analisi della qualità di più brani.</summary>
+    public void SaveQuality(IReadOnlyList<Track> tracks)
+    {
+        if (tracks.Count == 0) return;
+        lock (_gate)
+        {
+            using var tx = _connection.BeginTransaction();
+            using var cmd = _connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "UPDATE tracks SET quality = $q, quality_cutoff = $c WHERE id = $id;";
+            var id = cmd.Parameters.Add("$id", SqliteType.Integer);
+            var q = cmd.Parameters.Add("$q", SqliteType.Integer);
+            var c = cmd.Parameters.Add("$c", SqliteType.Integer);
+            foreach (var t in tracks)
+            {
+                id.Value = t.Id;
+                q.Value = t.Quality is { } quality ? (int)quality : DBNull.Value;
+                c.Value = (object?)t.QualityCutoffHz ?? DBNull.Value;
                 cmd.ExecuteNonQuery();
             }
             tx.Commit();

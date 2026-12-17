@@ -40,6 +40,19 @@ public sealed class Track
     /// <summary>Picco del brano (1.0 = fondo scala), per evitare la distorsione quando si alza il volume.</summary>
     public double? Peak { get; set; }
 
+    /// <summary>Esito dell'analisi della qualità dei file senza perdita (null = non analizzato).</summary>
+    public AudioQuality? Quality { get; set; }
+
+    /// <summary>Frequenza oltre la quale lo spettro si interrompe di colpo, se trovata dall'analisi.</summary>
+    public int? QualityCutoffHz { get; set; }
+
+    /// <summary>Perché l'ultima volta il file non si è potuto riprodurre (null = nessun problema).</summary>
+    public string? PlayError { get; set; }
+
+    /// <summary>Formati senza perdita, gli unici in cui ha senso cercare falsi.</summary>
+    public bool IsLossless => Codec is "FLAC" or "WAV" or "AIFF" or "AIF" or "APE" or "WV" or "ALAC"
+        || (Codec == "M4A" && Bitrate >= 500);
+
     /// <summary>Artista dell'album se presente, altrimenti artista del brano.</summary>
     public string DisplayAlbumArtist => string.IsNullOrEmpty(AlbumArtist) ? Artist : AlbumArtist;
 

@@ -103,6 +103,10 @@ internal static unsafe partial class BassNative
     [LibraryImport(Bass, EntryPoint = "BASS_ChannelSeconds2Bytes")]
     public static partial long ChannelSeconds2Bytes(int handle, double pos);
 
+    [LibraryImport(Bass, EntryPoint = "BASS_ChannelSetPosition")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool ChannelSetPosition(int handle, long pos, int mode);
+
     [LibraryImport(Bass, EntryPoint = "BASS_ChannelSetAttribute")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool ChannelSetAttribute(int handle, int attrib, float value);

@@ -8,7 +8,7 @@ namespace MediaHippo.App.Services;
 /// </summary>
 public static class CoverLoader
 {
-    private static readonly string[] FolderImages = ["cover.jpg", "folder.jpg", "front.jpg", "cover.png", "folder.png", "albumart.jpg"];
+    private static readonly string[] FolderImages = MediaHippo.Core.Library.LibraryHealth.FolderImages;
     private static readonly Dictionary<string, Bitmap?> Cache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly LinkedList<string> Order = new();
     private const int MaxCached = 64;

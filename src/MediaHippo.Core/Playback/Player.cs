@@ -22,7 +22,7 @@ public sealed class Player : IDisposable
         _engine.GainProvider = GainFor;
         _engine.AdvancedToNext += OnAdvancedToNext;
         _engine.SourceEndedWithoutGapless += OnEndedWithoutGapless;
-        _engine.PlaybackFailed += (path, reason) => Error?.Invoke($"{Path.GetFileName(path)}: {reason}");
+        _engine.PlaybackFailed += OnPlaybackFailed;
     }
 
     public PlaybackQueue Queue { get; }
@@ -53,6 +53,15 @@ public sealed class Player : IDisposable
 
     // Brani che il motore sta per aprire, per sapere quale guadagno applicare a ciascun percorso.
     private readonly Dictionary<string, Track> _opening = new(StringComparer.OrdinalIgnoreCase);
+
+    private void OnPlaybackFailed(string absolutePath, string reason)
+    {
+        Track? track;
+        lock (_opening) _opening.TryGetValue(absolutePath, out track);
+        // Il brano resta segnato nella libreria, così si ritrova nel pannello Salute.
+        if (track is not null) _library.SetPlayError(track, reason);
+        Error?.Invoke($"{Path.GetFileName(absolutePath)}: {reason}");
+    }
 
     private void Remember(string absolutePath, Track track)
     {

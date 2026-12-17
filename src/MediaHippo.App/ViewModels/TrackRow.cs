@@ -36,6 +36,9 @@ public sealed partial class TrackRow(Track track, int number, TrackSources? sour
 
     public int Rating => Track.Rating;
 
+    /// <summary>Nel pannello Salute: che problema ha il brano.</summary>
+    public string Note { get; init; } = "";
+
     [ObservableProperty]
     public partial bool IsPlaying { get; set; }
 

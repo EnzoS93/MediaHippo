@@ -184,7 +184,7 @@ public sealed unsafe class BassAudioEngine : IAudioEngine
             BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT | BASS_ASYNCFILE | BASS_UNICODE);
         if (source == 0)
         {
-            PlaybackFailed?.Invoke(absolutePath, $"Impossibile aprire il file (errore BASS {ErrorGetCode()}).");
+            PlaybackFailed?.Invoke(absolutePath, OpenErrorText(ErrorGetCode(), absolutePath));
             return 0;
         }
         // Volume uniforme: il guadagno va nei dati del brano, così vale anche dentro il mixer e nelle dissolvenze.
@@ -380,6 +380,54 @@ public sealed unsafe class BassAudioEngine : IAudioEngine
             StreamFree(stream);
         }
     }
+
+    public QualityProbe? ProbeQuality(string absolutePath, CancellationToken cancellation)
+    {
+        if (!IsAvailable) return null;
+        var stream = StreamCreateFile(false, absolutePath, 0, 0, BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT | BASS_UNICODE);
+        if (stream == 0) return null;
+        try
+        {
+            ChannelGetInfo(stream, out var info);
+            if (info.Freq <= 0 || info.Chans <= 0) return null;
+            var bits = info.OrigRes & 0xFFFF;
+            if ((info.OrigRes & 0x10000) != 0) bits = 32; // campioni float: niente controllo dei 24 bit
+            var probe = new QualityProbe(info.Freq, info.Chans, bits is > 16 and <= 24 ? bits : 16);
+
+            // Un pezzo dal centro basta, e sulla SD legge molto meno.
+            var length = ChannelGetLength(stream, BASS_POS_BYTE);
+            if (length > 0 && ChannelBytes2Seconds(stream, length) > 60)
+                ChannelSetPosition(stream, length / 3 / (4 * info.Chans) * (4 * info.Chans), BASS_POS_BYTE);
+            var remaining = (long)info.Freq * info.Chans * 30;
+            var buffer = new float[16384 * info.Chans];
+            fixed (float* p = buffer)
+            {
+                while (remaining > 0 && !cancellation.IsCancellationRequested)
+                {
+                    var want = (int)Math.Min(buffer.Length, remaining);
+                    var bytes = ChannelGetData(stream, p, want * sizeof(float));
+                    if (bytes <= 0) break;
+                    probe.Add(new ReadOnlySpan<float>(p, bytes / sizeof(float)));
+                    remaining -= bytes / sizeof(float);
+                }
+            }
+            return cancellation.IsCancellationRequested ? null : probe;
+        }
+        finally
+        {
+            StreamFree(stream);
+        }
+    }
+
+    /// <summary>Motivo leggibile per cui un file non si apre.</summary>
+    private static string OpenErrorText(int code, string absolutePath) => code switch
+    {
+        2 when !File.Exists(absolutePath) => "Il file non c'è più",
+        2 => "Il file non si apre (forse è usato da un altro programma)",
+        41 => "Formato non riconosciuto o file danneggiato",
+        44 => "Manca il decodificatore per questo formato",
+        _ => $"Il file non si apre (errore BASS {code})",
+    };
 
     private static void LoadPlugins(string appDirectory)
     {

@@ -58,6 +58,11 @@ public partial class MainWindow : Window
             if (DataContext is not MainViewModel vm) return;
             BuildToolbar();
             UpdateEqualizerButton();
+            UpdateIssueColumn();
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(MainViewModel.IsHealthView)) UpdateIssueColumn();
+            };
             vm.RevealRequested += row =>
             {
                 TrackGrid.SelectedItem = row;
@@ -108,6 +113,17 @@ public partial class MainWindow : Window
     /// <summary>Colonne che restano sempre visibili.</summary>
     private static readonly HashSet<string> FixedColumns = ["number", "title"];
 
+    /// <summary>Colonna "Problema": compare solo nel pannello Salute e non si salva.</summary>
+    private const string IssueColumn = "issue";
+
+    private void UpdateIssueColumn()
+    {
+        var column = TrackGrid.Columns.FirstOrDefault(c => ColumnId(c) == IssueColumn);
+        if (column is null) return;
+        column.IsVisible = Vm.IsHealthView;
+        if (Vm.IsHealthView) column.DisplayIndex = Math.Min(2, TrackGrid.Columns.Count - 1);
+    }
+
     private static string ColumnId(DataGridColumn column) => column.Tag as string ?? "";
 
     private void ApplyColumnSettings(List<GridColumnSetting> saved)
@@ -117,7 +133,7 @@ public partial class MainWindow : Window
         var index = 0;
         foreach (var entry in saved)
         {
-            if (!byId.TryGetValue(entry.Id, out var column)) continue;
+            if (entry.Id == IssueColumn || !byId.TryGetValue(entry.Id, out var column)) continue;
             column.DisplayIndex = Math.Min(index++, TrackGrid.Columns.Count - 1);
             if (entry.Width >= 30 && column.CanUserResize) column.Width = new DataGridLength(entry.Width);
             column.IsVisible = entry.Visible || FixedColumns.Contains(entry.Id);
@@ -126,6 +142,7 @@ public partial class MainWindow : Window
 
     private List<GridColumnSetting> SaveColumnSettings() =>
         TrackGrid.Columns
+            .Where(c => ColumnId(c) != IssueColumn)
             .OrderBy(c => c.DisplayIndex)
             .Select(c => new GridColumnSetting
             {
@@ -143,7 +160,7 @@ public partial class MainWindow : Window
         foreach (var column in TrackGrid.Columns.OrderBy(c => c.DisplayIndex))
         {
             var id = ColumnId(column);
-            if (FixedColumns.Contains(id)) continue;
+            if (FixedColumns.Contains(id) || id == IssueColumn) continue;
             var item = new MenuItem
             {
                 Header = column.Header as string,
@@ -157,7 +174,7 @@ public partial class MainWindow : Window
         var reset = new MenuItem { Header = "Ripristina colonne predefinite" };
         reset.Click += (_, _) =>
         {
-            foreach (var column in TrackGrid.Columns) column.IsVisible = true;
+            foreach (var column in TrackGrid.Columns) column.IsVisible = ColumnId(column) != IssueColumn || Vm.IsHealthView;
         };
         menu.Items.Add(reset);
         menu.Open(TrackGrid);
@@ -237,6 +254,7 @@ public partial class MainWindow : Window
             case "rate-playing-5": Vm.Player.ToggleRating(10); break;
             case "properties-playing": await ShowPropertiesAsync(Vm.Player.CurrentTrack); break;
             case "properties-selected": await ShowSelectedPropertiesAsync(); break;
+            case "online-tags-selected": OnOnlineTagsClick(this, new RoutedEventArgs()); break;
             case "show-playing": Vm.ShowPlaying(); break;
             case "play-next": Vm.PlayNext(SelectedRows()); break;
             case "enqueue": Vm.Enqueue(SelectedRows()); break;
@@ -481,6 +499,13 @@ public partial class MainWindow : Window
         var dialog = new OnlineTagWindow(Vm.Services, tracks);
         await dialog.ShowDialog(this);
         if (dialog.Saved) Vm.AfterTrackEdited(tracks);
+    }
+
+    private async void OnAnalyzeQualityClick(object? sender, RoutedEventArgs e)
+    {
+        var rows = SelectedRows();
+        if (rows.Count == 0) return;
+        await Vm.AnalyzeQualityAsync(rows.Select(r => r.Track).ToList());
     }
 
     private async void OnOrganizeClick(object? sender, RoutedEventArgs e)

@@ -52,6 +52,12 @@ public interface IAudioEngine : IDisposable
     LoudnessMeter? Analyze(string absolutePath, CancellationToken cancellation) => null;
 
     /// <summary>
+    /// Ascolta 30 secondi a partire da un terzo del brano e dice se il file senza perdita è autentico.
+    /// Null se non si può aprire o se il brano non dice abbastanza (troppo corto o silenzioso).
+    /// </summary>
+    QualityProbe? ProbeQuality(string absolutePath, CancellationToken cancellation) => null;
+
+    /// <summary>
     /// Chiamato dal motore quando sta per finire il brano corrente: deve restituire
     /// il percorso assoluto del successivo, o null per fermarsi.
     /// </summary>

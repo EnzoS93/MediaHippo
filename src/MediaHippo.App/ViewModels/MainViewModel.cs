@@ -43,6 +43,7 @@ public sealed partial class MainViewModel : ObservableObject
             new NavItem("Anni", Icon("IconCalendar"), NavKind.Grouped, LibraryGrouping.Year),
             new NavItem("Cartelle", Icon("IconFolder"), NavKind.Grouped, LibraryGrouping.Folder),
             new NavItem("Duplicati", Icon("IconDuplicates"), NavKind.Duplicates),
+            new NavItem("Salute", Icon("IconHealth"), NavKind.Health),
             new NavItem("Coda", Icon("IconQueue"), NavKind.Queue),
         ];
 
@@ -57,6 +58,10 @@ public sealed partial class MainViewModel : ObservableObject
             _libraryRefresh!.Stop();
             UpdateCounts();
             Refresh(keepGroup: true);
+        });
+        _services.Library.PlayErrorsChanged += () => Dispatcher.UIThread.Post(() =>
+        {
+            if (ActiveNav?.Kind == NavKind.Health) Refresh(keepGroup: true);
         });
         _services.Library.Changed += () => Dispatcher.UIThread.Post(() =>
         {
@@ -169,8 +174,13 @@ public sealed partial class MainViewModel : ObservableObject
         var nav = ActiveNav;
         if (nav is null) return;
         Heading = nav.Name;
-        ShowGroups = nav.Kind == NavKind.Grouped;
+        ShowGroups = nav.Kind is NavKind.Grouped or NavKind.Health;
 
+        if (nav.Kind == NavKind.Health)
+        {
+            _ = CheckHealthAsync(keepGroup);
+            return;
+        }
         if (ShowGroups && nav.Grouping is { } grouping)
         {
             var selectedKey = keepGroup ? SelectedGroup?.Key : null;
@@ -193,6 +203,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (nav is null) return;
         List<Track> tracks;
         List<int>? groupNumbers = null;
+        List<string>? notes = null;
         _duplicateGroups = [];
         switch (nav.Kind)
         {
@@ -228,6 +239,13 @@ public sealed partial class MainViewModel : ObservableObject
                 nav.Count = _duplicateGroups.Count.ToString("N0");
                 break;
             }
+            case NavKind.Health:
+            {
+                var issue = SelectedGroup is not null && Enum.TryParse<HealthIssue>(SelectedGroup.Key, out var i) ? i : (HealthIssue?)null;
+                tracks = issue is { } chosen && _health?.TryGetValue(chosen, out var found) == true ? found : [];
+                notes = issue is { } shown ? tracks.Select(t => LibraryHealth.Describe(t, shown)).ToList() : null;
+                break;
+            }
             case NavKind.Queue:
                 tracks = [.. _services.Player.Queue.Items];
                 break;
@@ -242,7 +260,7 @@ public sealed partial class MainViewModel : ObservableObject
         var rows = new List<TrackRow>(tracks.Count);
         for (var i = 0; i < tracks.Count; i++)
         {
-            var row = new TrackRow(tracks[i], groupNumbers?[i] ?? i + 1, sources);
+            var row = new TrackRow(tracks[i], groupNumbers?[i] ?? i + 1, sources) { Note = notes?[i] ?? "" };
             if (current is not null && tracks[i].Id == current.Id)
             {
                 row.IsPlaying = true;
@@ -263,9 +281,97 @@ public sealed partial class MainViewModel : ObservableObject
         HasTracks = tracks.Count > 0;
         IsQueueView = ActiveNav?.Kind == NavKind.Queue;
         IsDuplicatesView = ActiveNav?.Kind == NavKind.Duplicates;
+        IsHealthView = ActiveNav?.Kind == NavKind.Health;
+        if (IsHealthView)
+            Summary = _health is null ? "Controllo della libreria in corso…"
+                : Groups.Count == 0 ? "Nessun problema trovato"
+                : Summary;
         if (IsDuplicatesView)
             Summary = _duplicateGroups.Count == 0 ? "Nessun doppione trovato"
                 : $"{_duplicateGroups.Count:N0} " + (_duplicateGroups.Count == 1 ? "gruppo" : "gruppi") + $" · {tracks.Count:N0} brani";
+    }
+
+    // ---------- Salute della libreria ----------
+
+    private Dictionary<HealthIssue, List<Track>>? _health;
+    private int _healthRun;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEnqueueAll))]
+    public partial bool IsHealthView { get; set; }
+
+    /// <summary>
+    /// Controlla la libreria in background (sulla SD leggere tutte le cartelle richiede qualche secondo)
+    /// e mostra le categorie con dei problemi.
+    /// </summary>
+    private async Task CheckHealthAsync(bool keepGroup)
+    {
+        // Durante una scansione la vista si aggiorna spesso: le cartelle si rileggono solo alla fine.
+        if (keepGroup && IsScanning && _health is not null)
+        {
+            RefreshTracks();
+            return;
+        }
+        var run = ++_healthRun;
+        var selectedKey = keepGroup ? SelectedGroup?.Key : null;
+        if (!keepGroup) _health = null;
+        if (_health is null) RefreshTracks();
+        var source = _services.Library.Query(SearchText);
+        var paths = _services.Paths;
+        var health = await Task.Run(() => LibraryHealth.Check(source, paths));
+        if (run != _healthRun || ActiveNav?.Kind != NavKind.Health) return;
+
+        _health = health;
+        Groups.Clear();
+        foreach (var (issue, list) in health)
+            if (list.Count > 0) Groups.Add(new GroupItem(issue.ToString(), LibraryHealth.Title(issue), list.Count.ToString("N0")));
+        var total = health.Where(h => h.Key != HealthIssue.NotAnalyzed).SelectMany(h => h.Value).Distinct().Count();
+        ActiveNav.Count = total.ToString("N0");
+        SelectedGroup = Groups.FirstOrDefault(g => g.Key == selectedKey) ?? Groups.FirstOrDefault();
+        RefreshTracks();
+    }
+
+    /// <summary>Analizza i file senza perdita mai controllati, cercando falsi lossless e falsi 24 bit.</summary>
+    [RelayCommand]
+    private Task AnalyzeMissingQuality() =>
+        AnalyzeQualityAsync(_services.Library.Snapshot().Where(t => t.IsLossless && t.Quality is null).ToList());
+
+    /// <summary>Analizza (o rianalizza) la qualità dei brani indicati, in background.</summary>
+    public async Task AnalyzeQualityAsync(IReadOnlyList<Track> tracks)
+    {
+        tracks = tracks.Where(t => t.IsLossless).ToList();
+        if (IsAnalyzing) return;
+        if (tracks.Count == 0)
+        {
+            ScanStatus = "Nessun file senza perdita da analizzare";
+            return;
+        }
+        if (!_services.Player.Engine.IsAvailable)
+        {
+            ScanStatus = "Analisi della qualità non disponibile: motore audio non caricato";
+            return;
+        }
+        IsAnalyzing = true;
+        _analysisCancellation = new CancellationTokenSource();
+        var progress = new Progress<(int Done, int Total)>(p => ScanStatus = $"Analisi qualità {p.Done:N0} di {p.Total:N0}");
+        try
+        {
+            var analyzer = new QualityAnalyzer(_services.Player.Engine, _services.Database, _services.Paths);
+            var result = await analyzer.AnalyzeAsync(tracks, progress, _analysisCancellation.Token);
+            ScanStatus = (result.Cancelled ? "Analisi interrotta: " : "Qualità analizzata: ")
+                + $"{result.Analyzed:N0} file, {result.Suspicious:N0} sospetti"
+                + (result.Failed > 0 ? $", {result.Failed:N0} non letti" : "");
+        }
+        catch (Exception ex)
+        {
+            ScanStatus = "Errore nell'analisi della qualità: " + ex.Message;
+        }
+        finally
+        {
+            IsAnalyzing = false;
+            _analysisCancellation = null;
+            if (ActiveNav?.Kind == NavKind.Health) Refresh(keepGroup: true);
+        }
     }
 
     // ---------- Duplicati ----------
@@ -276,7 +382,7 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowEnqueueAll))]
     public partial bool IsDuplicatesView { get; set; }
 
-    public bool ShowEnqueueAll => !IsQueueView && !IsDuplicatesView;
+    public bool ShowEnqueueAll => !IsQueueView && !IsDuplicatesView && !IsHealthView;
 
     /// <summary>Chiede alla vista di selezionare queste righe.</summary>
     public event Action<IReadOnlyList<TrackRow>>? SelectRowsRequested;

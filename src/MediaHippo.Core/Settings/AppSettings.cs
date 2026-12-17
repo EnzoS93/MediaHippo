@@ -51,7 +51,10 @@ public sealed class AppSettings
     public double NowPlayingHeight { get; set; } = 460;
 
     /// <summary>Pulsanti della barra strumenti, in ordine (vedi MainWindow.ToolbarActions).</summary>
-    public List<string> ToolbarButtons { get; set; } = ["delete-selected", "rate-playing-1", "properties-playing"];
+    public List<string> ToolbarButtons { get; set; } = ["delete-selected", "rate-playing-1", "properties-playing", "online-tags-selected"];
+
+    /// <summary>Aggiornamenti delle impostazioni già applicati (per aggiungere una volta sola i pulsanti nuovi).</summary>
+    public int Revision { get; set; }
 
     /// <summary>Larghezze dei pannelli laterali, regolabili trascinandone il bordo.</summary>
     public double LeftPanelWidth { get; set; } = 220;
@@ -71,14 +74,25 @@ public sealed class AppSettings
             if (File.Exists(path))
             {
                 using var stream = File.OpenRead(path);
-                return JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.AppSettings) ?? new AppSettings();
+                return Upgrade(JsonSerializer.Deserialize(stream, SettingsJsonContext.Default.AppSettings) ?? new AppSettings());
             }
         }
         catch (JsonException)
         {
             // File danneggiato: si riparte dalle impostazioni predefinite.
         }
-        return new AppSettings();
+        return Upgrade(new AppSettings());
+    }
+
+    private const int CurrentRevision = 1;
+
+    private static AppSettings Upgrade(AppSettings settings)
+    {
+        // 1: pulsante "Cerca tag online" nella barra strumenti, chiesto anche per chi l'aveva già configurata.
+        if (settings.Revision < 1 && !settings.ToolbarButtons.Contains("online-tags-selected"))
+            settings.ToolbarButtons.Add("online-tags-selected");
+        settings.Revision = CurrentRevision;
+        return settings;
     }
 
     /// <summary>Salva in modo sicuro: scrive un file temporaneo e poi lo sostituisce.</summary>
