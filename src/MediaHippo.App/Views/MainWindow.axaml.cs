@@ -403,6 +403,16 @@ public partial class MainWindow : Window
             Vm.SetRating(SelectedRows(), rating);
     }
 
+    private void OnSleepTimerClick(object? sender, RoutedEventArgs e)
+    {
+        switch ((sender as MenuItem)?.Tag)
+        {
+            case "end": Vm.Player.SleepAtEndOfTrack(); break;
+            case "off": Vm.Player.CancelSleepTimer(); break;
+            case string minutes when int.TryParse(minutes, out var m): Vm.Player.StartSleepTimer(m); break;
+        }
+    }
+
     private void OnShowInFolderClick(object? sender, RoutedEventArgs e)
     {
         if (TrackGrid.SelectedItem is not TrackRow row) return;

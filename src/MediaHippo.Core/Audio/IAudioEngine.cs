@@ -30,6 +30,12 @@ public interface IAudioEngine : IDisposable
     bool Gapless { get; set; }
 
     /// <summary>
+    /// Secondi di dissolvenza incrociata nel passaggio automatico al brano successivo (0 = spenta).
+    /// Vale per il brano che parte dopo la modifica.
+    /// </summary>
+    double CrossfadeSeconds { get; set; }
+
+    /// <summary>
     /// Chiamato dal motore quando sta per finire il brano corrente: deve restituire
     /// il percorso assoluto del successivo, o null per fermarsi.
     /// </summary>

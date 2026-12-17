@@ -43,6 +43,7 @@ public sealed class AppServices : IDisposable
         {
             Volume = settings.Volume,
             Gapless = settings.Gapless,
+            CrossfadeSeconds = settings.CrossfadeSeconds,
         };
         var player = new Player(engine, library, paths);
         return new AppServices(paths, settings, database, library, scanner, player, new FolderWatcher());

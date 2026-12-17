@@ -685,6 +685,7 @@ public sealed partial class MainViewModel : ObservableObject
     public void OnSettingsChanged(bool foldersChanged)
     {
         _services.Player.Engine.Gapless = _services.Settings.Gapless;
+        _services.Player.Engine.CrossfadeSeconds = _services.Settings.CrossfadeSeconds;
         _services.SaveSettings();
         OnPropertyChanged(nameof(HasLibraryFolders));
         _services.UpdateWatcher();

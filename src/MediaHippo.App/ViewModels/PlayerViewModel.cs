@@ -24,6 +24,7 @@ public sealed partial class PlayerViewModel : ObservableObject
         _services.Player.CurrentChanged += track => Dispatcher.UIThread.Post(() => OnCurrentChanged(track));
         _services.Player.Error += message => Dispatcher.UIThread.Post(() => LastError = message);
         _services.Player.Queue.Changed += () => Dispatcher.UIThread.Post(RefreshQueue);
+        _services.Player.StoppedAfterCurrent += () => Dispatcher.UIThread.Post(() => CancelSleepTimer());
 
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background, (_, _) => Tick());
         _timer.Start();
@@ -98,6 +99,7 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     partial void OnVolumeChanged(double value)
     {
+        if (_sleepAt is { } at && (at - DateTime.UtcNow).TotalSeconds <= SleepFadeSeconds) return;
         _services.Player.Engine.Volume = value / 100.0;
         _services.Settings.Volume = value / 100.0;
     }
@@ -147,8 +149,73 @@ public sealed partial class PlayerViewModel : ObservableObject
         if (item is not null) Task.Run(() => _services.Player.PlayQueueItem(item.Index));
     }
 
+    // ---------- Spegnimento automatico ----------
+
+    /// <summary>Secondi di abbassamento graduale del volume prima che il timer fermi la musica.</summary>
+    private const double SleepFadeSeconds = 10;
+    private DateTime? _sleepAt;
+
+    [ObservableProperty] public partial bool IsSleepTimerOn { get; set; }
+    [ObservableProperty] public partial string SleepTimerTip { get; set; } = "Spegnimento automatico";
+
+    /// <summary>Ferma la musica tra <paramref name="minutes"/> minuti, abbassando il volume negli ultimi secondi.</summary>
+    public void StartSleepTimer(int minutes)
+    {
+        RestoreVolume();
+        _services.Player.StopAfterCurrent = false;
+        _sleepAt = DateTime.UtcNow.AddMinutes(minutes);
+        IsSleepTimerOn = true;
+        UpdateSleepTip();
+    }
+
+    /// <summary>Ferma la musica alla fine del brano in corso.</summary>
+    public void SleepAtEndOfTrack()
+    {
+        RestoreVolume();
+        _sleepAt = null;
+        _services.Player.StopAfterCurrent = true;
+        IsSleepTimerOn = true;
+        SleepTimerTip = "Si ferma alla fine del brano";
+    }
+
+    [RelayCommand]
+    public void CancelSleepTimer()
+    {
+        _sleepAt = null;
+        _services.Player.StopAfterCurrent = false;
+        IsSleepTimerOn = false;
+        SleepTimerTip = "Spegnimento automatico";
+        RestoreVolume();
+    }
+
+    private void RestoreVolume() => _services.Player.Engine.Volume = Volume / 100.0;
+
+    private void UpdateSleepTip()
+    {
+        if (_sleepAt is not { } at) return;
+        var left = at - DateTime.UtcNow;
+        if (left < TimeSpan.Zero) left = TimeSpan.Zero;
+        SleepTimerTip = $"Si ferma tra {(int)left.TotalMinutes}:{left.Seconds:00}";
+    }
+
+    private void SleepTick()
+    {
+        if (_sleepAt is not { } at) return;
+        var left = (at - DateTime.UtcNow).TotalSeconds;
+        UpdateSleepTip();
+        if (left > SleepFadeSeconds) return;
+        if (left > 0)
+        {
+            _services.Player.Engine.Volume = Volume / 100.0 * (left / SleepFadeSeconds);
+            return;
+        }
+        if (_services.Player.Engine.State == PlaybackState.Playing) _services.Player.Engine.Pause();
+        CancelSleepTimer();
+    }
+
     private void Tick()
     {
+        SleepTick();
         var engine = _services.Player.Engine;
         IsPlaying = engine.State == PlaybackState.Playing;
         var duration = engine.Duration;

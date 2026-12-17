@@ -19,6 +19,7 @@
   <StreamGeometry x:Key="IconNext">M18,5 V19 M5,5 L15,12 L5,19 Z</StreamGeometry>
   <StreamGeometry x:Key="IconPlay">M7,4.5 L19.5,12 L7,19.5 Z</StreamGeometry>
   <StreamGeometry x:Key="IconPause">M8,5 V19 M16,5 V19</StreamGeometry>
+  <StreamGeometry x:Key="IconMoon">M20,14.5 A8,8 0 1 1 9.5,4 A6.5,6.5 0 0 0 20,14.5 Z</StreamGeometry>
   <StreamGeometry x:Key="IconRepeat">M4,11 V8 H18 L15,5 M20,13 V16 H6 L9,19</StreamGeometry>
   <StreamGeometry x:Key="IconVolume">M4,9 V15 H8 L13,19 V5 L8,9 Z M16,9 A4,4 0 0 1 16,15 M18.5,6.5 A8,8 0 0 1 18.5,17.5</StreamGeometry>
   <StreamGeometry x:Key="IconSettings">M12,9 A3,3 0 1 0 12,15 A3,3 0 1 0 12,9 Z M12,2 V5 M12,19 V22 M2,12 H5 M19,12 H22 M4.9,4.9 L7,7 M17,17 L19.1,19.1 M4.9,19.1 L7,17 M17,7 L19.1,4.9</StreamGeometry>

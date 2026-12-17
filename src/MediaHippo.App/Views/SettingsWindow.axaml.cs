@@ -21,6 +21,8 @@ public partial class SettingsWindow : Window
         _folders = [.. services.Settings.LibraryFolders];
         ThreadsBox.Value = services.Settings.ScanThreads;
         GaplessBox.IsChecked = services.Settings.Gapless;
+        CrossfadeSlider.Value = services.Settings.CrossfadeSeconds;
+        UpdateCrossfadeText();
         WatchBox.IsChecked = services.Settings.WatchFolders;
         ThemeBox.SelectedIndex = services.Settings.Theme switch { "Light" => 1, "System" => 2, _ => 0 };
         foreach (var action in ToolbarActions.All)
@@ -155,11 +157,21 @@ public partial class SettingsWindow : Window
         Changed = true;
     }
 
+    private void OnCrossfadeChanged(object? sender, Avalonia.Controls.Primitives.RangeBaseValueChangedEventArgs e) => UpdateCrossfadeText();
+
+    private void UpdateCrossfadeText()
+    {
+        if (CrossfadeText is null) return;
+        var seconds = (int)Math.Round(CrossfadeSlider.Value);
+        CrossfadeText.Text = seconds == 0 ? "spenta" : $"{seconds} secondi";
+    }
+
     private void OnCloseClick(object? sender, RoutedEventArgs e)
     {
         _services.Settings.LibraryFolders = _folders;
         _services.Settings.ScanThreads = (int)(ThreadsBox.Value ?? 3);
         _services.Settings.Gapless = GaplessBox.IsChecked == true;
+        _services.Settings.CrossfadeSeconds = Math.Round(CrossfadeSlider.Value);
         _services.Settings.WatchFolders = WatchBox.IsChecked == true;
         _services.Settings.ToolbarButtons = ToolbarChoices.Children.OfType<CheckBox>()
             .Where(c => c.IsChecked == true && c.Tag is string)

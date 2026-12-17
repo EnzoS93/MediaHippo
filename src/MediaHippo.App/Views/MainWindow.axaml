@@ -124,6 +124,22 @@
                 <Button Classes="icon" Classes.active="{Binding Shuffle}" ToolTip.Tip="Casuale" Command="{Binding ToggleShuffleCommand}">
                   <v:StrokeIcon Data="{StaticResource IconShuffle}" />
                 </Button>
+                <Button Classes="icon" Classes.active="{Binding IsSleepTimerOn}" ToolTip.Tip="{Binding SleepTimerTip}">
+                  <v:StrokeIcon Data="{StaticResource IconMoon}" Width="18" Height="18" />
+                  <Button.Flyout>
+                    <MenuFlyout Placement="Top">
+                      <MenuItem Header="Ferma tra 15 minuti" Tag="15" Click="OnSleepTimerClick" />
+                      <MenuItem Header="Ferma tra 30 minuti" Tag="30" Click="OnSleepTimerClick" />
+                      <MenuItem Header="Ferma tra 45 minuti" Tag="45" Click="OnSleepTimerClick" />
+                      <MenuItem Header="Ferma tra 1 ora" Tag="60" Click="OnSleepTimerClick" />
+                      <MenuItem Header="Ferma tra 1 ora e mezza" Tag="90" Click="OnSleepTimerClick" />
+                      <MenuItem Header="Ferma tra 2 ore" Tag="120" Click="OnSleepTimerClick" />
+                      <MenuItem Header="Ferma alla fine del brano" Tag="end" Click="OnSleepTimerClick" />
+                      <Separator />
+                      <MenuItem Header="Annulla il timer" Tag="off" Click="OnSleepTimerClick" IsEnabled="{Binding IsSleepTimerOn}" />
+                    </MenuFlyout>
+                  </Button.Flyout>
+                </Button>
               </StackPanel>
             </Grid>
             <Grid ColumnDefinitions="44,*,44">

@@ -18,6 +18,8 @@ public sealed unsafe class BassAudioEngine : IAudioEngine
     private int _mixerFreq;
     private int _mixerChans;
     private int _current;
+    /// <summary>Il brano che sta sfumando durante una dissolvenza (0 se nessuno).</summary>
+    private int _fading;
     private double _volume = 0.8;
 
     public BassAudioEngine(string appDirectory)
@@ -61,6 +63,7 @@ public sealed unsafe class BassAudioEngine : IAudioEngine
     public bool IsAvailable { get; }
     public string? UnavailableReason { get; }
     public bool Gapless { get; set; } = true;
+    public double CrossfadeSeconds { get; set; }
     public Func<string?>? NextTrackProvider { get; set; }
 
     public event Action<string?>? AdvancedToNext;
@@ -125,11 +128,7 @@ public sealed unsafe class BassAudioEngine : IAudioEngine
             EnsureMixer(info.Freq, info.Chans);
 
             ChannelStop(_mixer);
-            if (_current != 0)
-            {
-                MixerChannelRemove(_current);
-                StreamFree(_current);
-            }
+            RemoveSources();
 
             AttachSource(source);
             MixerChannelSetPosition(source, 0, BASS_POS_BYTE | BASS_POS_MIXER_RESET);
@@ -153,12 +152,7 @@ public sealed unsafe class BassAudioEngine : IAudioEngine
         lock (_gate)
         {
             if (_mixer != 0) ChannelStop(_mixer);
-            if (_current != 0)
-            {
-                MixerChannelRemove(_current);
-                StreamFree(_current);
-                _current = 0;
-            }
+            RemoveSources();
         }
     }
 
@@ -168,6 +162,19 @@ public sealed unsafe class BassAudioEngine : IAudioEngine
         if (source == 0) return;
         var bytes = ChannelSeconds2Bytes(source, Math.Max(0, position.TotalSeconds));
         MixerChannelSetPosition(source, bytes, BASS_POS_BYTE | BASS_POS_MIXER_RESET);
+    }
+
+    /// <summary>Toglie dal mixer il brano corrente e quello che sta sfumando.</summary>
+    private void RemoveSources()
+    {
+        foreach (var source in new[] { _current, _fading })
+        {
+            if (source == 0) continue;
+            MixerChannelRemove(source);
+            StreamFree(source);
+        }
+        _current = 0;
+        _fading = 0;
     }
 
     private int OpenSource(string absolutePath)
@@ -196,6 +203,57 @@ public sealed unsafe class BassAudioEngine : IAudioEngine
         MixerStreamAddChannel(_mixer, source, BASS_MIXER_CHAN_BUFFER | BASS_MIXER_CHAN_NORAMPIN | BASS_STREAM_AUTOFREE);
         ChannelSetSync(source, BASS_SYNC_END | BASS_SYNC_MIXTIME, 0, &OnSourceEnded, 0);
         _current = source;
+
+        // Dissolvenza: un segnale a "durata meno dissolvenza" fa partire il brano successivo sopra la coda di questo.
+        var fade = CrossfadeSeconds;
+        if (fade <= 0) return;
+        var length = ChannelGetLength(source, BASS_POS_BYTE);
+        var fadeBytes = ChannelSeconds2Bytes(source, fade);
+        if (length <= 0 || fadeBytes <= 0 || length < fadeBytes * 3) return; // brani troppo corti: niente dissolvenza
+        ChannelSetSync(source, BASS_SYNC_POS | BASS_SYNC_MIXTIME, length - fadeBytes, &OnFadePoint, 0);
+    }
+
+    /// <summary>Gira sul thread del mixer: aggancia il successivo e incrocia i volumi dei due brani.</summary>
+    private void HandleFadePoint(int fadingSource)
+    {
+        string? nextPath;
+        lock (_gate)
+        {
+            if (fadingSource != _current || _mixer == 0) return;
+            nextPath = NextTrackProvider?.Invoke();
+            if (nextPath is null) return; // fine coda: il brano finisce normalmente
+            var next = OpenSource(nextPath);
+            if (next == 0) return;
+
+            var fadeBytes = ChannelSeconds2Bytes(_mixer, CrossfadeSeconds);
+            var fadeOut = stackalloc BASS_MIXER_NODE[2];
+            fadeOut[0] = new BASS_MIXER_NODE { Pos = 0, Value = 1 };
+            fadeOut[1] = new BASS_MIXER_NODE { Pos = fadeBytes, Value = 0 };
+            MixerChannelSetEnvelope(fadingSource, BASS_MIXER_ENV_VOL, fadeOut, 2);
+            MixerChannelSetEnvelopePos(fadingSource, BASS_MIXER_ENV_VOL, 0);
+            _fading = fadingSource;
+
+            AttachSource(next); // da qui il brano "corrente" è il nuovo; il vecchio si libera da solo alla fine
+            var fadeIn = stackalloc BASS_MIXER_NODE[2];
+            fadeIn[0] = new BASS_MIXER_NODE { Pos = 0, Value = 0 };
+            fadeIn[1] = new BASS_MIXER_NODE { Pos = fadeBytes, Value = 1 };
+            MixerChannelSetEnvelope(next, BASS_MIXER_ENV_VOL, fadeIn, 2);
+            MixerChannelSetEnvelopePos(next, BASS_MIXER_ENV_VOL, 0);
+        }
+        AdvancedToNext?.Invoke(nextPath);
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static void OnFadePoint(int handle, int channel, int data, nint user)
+    {
+        try
+        {
+            _instance?.HandleFadePoint(channel);
+        }
+        catch
+        {
+            // Nessuna eccezione deve tornare nel codice nativo.
+        }
     }
 
     /// <summary>Gira sul thread del mixer: aggancia subito il brano successivo.</summary>
@@ -204,6 +262,7 @@ public sealed unsafe class BassAudioEngine : IAudioEngine
         string? nextPath = null;
         lock (_gate)
         {
+            if (endedSource == _fading) _fading = 0;
             if (endedSource != _current) return;
             _current = 0;
             if (Gapless)

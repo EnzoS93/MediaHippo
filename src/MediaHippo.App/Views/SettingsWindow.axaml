@@ -118,6 +118,16 @@
           <StackPanel x:Name="PlaybackPanel" Spacing="14" IsVisible="False">
             <TextBlock Text="Riproduzione" Classes="title" />
             <CheckBox x:Name="GaplessBox" Content="Gapless: nessuna pausa tra un brano e l'altro" />
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Dissolvenza tra i brani (crossfade)" />
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Slider x:Name="CrossfadeSlider" Width="260" Minimum="0" Maximum="12" TickFrequency="1"
+                        IsSnapToTickEnabled="True" ValueChanged="OnCrossfadeChanged" />
+                <TextBlock x:Name="CrossfadeText" VerticalAlignment="Center" MinWidth="80" />
+              </StackPanel>
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                         Text="Negli ultimi secondi di un brano il successivo parte sfumando, mentre questo si abbassa. Vale nel passaggio automatico, non quando premi Successivo." />
+            </StackPanel>
           </StackPanel>
 
           <!-- Importa -->

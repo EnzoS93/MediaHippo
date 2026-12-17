@@ -38,6 +38,15 @@ public sealed class Player : IDisposable
 
     public event Action<string>? Error;
 
+    /// <summary>
+    /// Se vero, alla fine del brano corrente la riproduzione si ferma (timer "fine del brano"):
+    /// la coda passa al successivo ma non lo avvia. Si spegne da solo quando scatta.
+    /// </summary>
+    public bool StopAfterCurrent { get; set; }
+
+    /// <summary>La riproduzione si è fermata per <see cref="StopAfterCurrent"/>.</summary>
+    public event Action? StoppedAfterCurrent;
+
     public void PlayTracks(IReadOnlyList<Track> tracks, int startIndex)
     {
         lock (_gate) Queue.Replace(tracks, startIndex);
@@ -126,6 +135,7 @@ public sealed class Player : IDisposable
 
     private string? ProvideNext()
     {
+        if (StopAfterCurrent) return null;
         lock (_gate)
         {
             var next = Queue.PeekNext();
@@ -135,6 +145,11 @@ public sealed class Player : IDisposable
 
     private void OnAdvancedToNext(string? path)
     {
+        if (path is null && StopAfterCurrent)
+        {
+            StopAtNext();
+            return;
+        }
         Track? track = null;
         lock (_gate)
         {
@@ -146,11 +161,27 @@ public sealed class Player : IDisposable
 
     private void OnEndedWithoutGapless()
     {
+        if (StopAfterCurrent)
+        {
+            StopAtNext();
+            return;
+        }
         Track? next;
         lock (_gate) next = Queue.MoveNext(userRequested: false);
         if (next is null) { CurrentChanged?.Invoke(null); return; }
         // Fuori dal thread audio di BASS.
         ThreadPool.QueueUserWorkItem(_ => StartCurrent());
+    }
+
+    /// <summary>Fine del brano con il timer attivo: prepara il successivo senza avviarlo.</summary>
+    private void StopAtNext()
+    {
+        StopAfterCurrent = false;
+        Track? next;
+        lock (_gate) next = Queue.MoveNext(userRequested: false);
+        _engine.Stop();
+        CurrentChanged?.Invoke(next);
+        StoppedAfterCurrent?.Invoke();
     }
 
     public void Dispose()

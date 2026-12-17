@@ -15,6 +15,9 @@ public sealed class AppSettings
 
     public bool Gapless { get; set; } = true;
 
+    /// <summary>Dissolvenza incrociata tra i brani, in secondi (0 = spenta).</summary>
+    public double CrossfadeSeconds { get; set; }
+
     /// <summary>Aggiorna la libreria da sola quando si aggiungono, cambiano o tolgono file mentre l'app è aperta.</summary>
     public bool WatchFolders { get; set; } = true;
 

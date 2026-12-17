@@ -26,6 +26,8 @@ internal static unsafe partial class BassNative
     public const int BASS_POS_MIXER_RESET = 0x10000;
 
     public const int BASS_SYNC_END = 2;
+    public const int BASS_SYNC_POS = 0;
+    public const int BASS_MIXER_ENV_VOL = 2;
     public const int BASS_SYNC_MIXTIME = 0x40000000;
 
     public const int BASS_ATTRIB_VOL = 2;
@@ -119,6 +121,22 @@ internal static unsafe partial class BassNative
 
     [LibraryImport(BassMix, EntryPoint = "BASS_Mixer_ChannelGetPosition")]
     public static partial long MixerChannelGetPosition(int handle, int mode);
+
+    /// <summary>Un punto dell'inviluppo di volume: posizione in byte (formato del mixer) e valore.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct BASS_MIXER_NODE
+    {
+        public long Pos;
+        public float Value;
+    }
+
+    [LibraryImport(BassMix, EntryPoint = "BASS_Mixer_ChannelSetEnvelope")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool MixerChannelSetEnvelope(int handle, int type, BASS_MIXER_NODE* nodes, int count);
+
+    [LibraryImport(BassMix, EntryPoint = "BASS_Mixer_ChannelSetEnvelopePos")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool MixerChannelSetEnvelopePos(int handle, int type, long pos);
 
     [LibraryImport(BassMix, EntryPoint = "BASS_Mixer_ChannelSetPosition")]
     [return: MarshalAs(UnmanagedType.Bool)]
