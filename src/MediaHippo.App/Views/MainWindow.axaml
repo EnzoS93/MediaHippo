@@ -41,6 +41,10 @@
                     Command="{Binding CancelScanCommand}" IsVisible="{Binding IsScanning}">
               <v:StrokeIcon Data="{StaticResource IconPlus}" Width="15" Height="15" RenderTransform="rotate(45deg)" />
             </Button>
+            <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="Interrompi analisi del volume"
+                    Command="{Binding CancelAnalysisCommand}" IsVisible="{Binding IsAnalyzing}">
+              <v:StrokeIcon Data="{StaticResource IconPlus}" Width="15" Height="15" RenderTransform="rotate(45deg)" />
+            </Button>
             <Button Classes="icon" Width="32" Height="32" ToolTip.Tip="Aggiorna libreria"
                     Command="{Binding ScanCommand}" IsVisible="{Binding !IsScanning}">
               <v:StrokeIcon Data="{StaticResource IconRefresh}" Width="16" Height="16" />
@@ -381,6 +385,7 @@
                 <Separator />
                 <MenuItem Header="Proprietà…" InputGesture="Alt+Enter" Click="OnPropertiesClick" />
                 <MenuItem Header="Mostra nella cartella" Click="OnShowInFolderClick" />
+                <MenuItem Header="Analizza volume" Click="OnAnalyzeVolumeClick" />
                 <MenuItem Header="Elimina…" InputGesture="Delete" Click="OnDeleteClick" />
               </ContextMenu>
             </DataGrid.ContextMenu>

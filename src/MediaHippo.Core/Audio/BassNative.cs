@@ -31,6 +31,8 @@ internal static unsafe partial class BassNative
     public const int BASS_SYNC_MIXTIME = 0x40000000;
 
     public const int BASS_ATTRIB_VOL = 2;
+    /// <summary>Volume applicato ai dati (anche dei canali di decodifica); sopra 1.0 amplifica. BASS 2.4.17+.</summary>
+    public const int BASS_ATTRIB_VOLDSP = 19;
     public const int BASS_ATTRIB_FREQ = 1;
 
     public const int BASS_ACTIVE_STOPPED = 0;
@@ -104,6 +106,9 @@ internal static unsafe partial class BassNative
     [LibraryImport(Bass, EntryPoint = "BASS_ChannelSetAttribute")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool ChannelSetAttribute(int handle, int attrib, float value);
+
+    [LibraryImport(Bass, EntryPoint = "BASS_ChannelGetData")]
+    public static partial int ChannelGetData(int handle, void* buffer, int length);
 
     [LibraryImport(Bass, EntryPoint = "BASS_ChannelSetSync")]
     public static partial int ChannelSetSync(int handle, int type, long param, delegate* unmanaged[Stdcall]<int, int, int, nint, void> proc, nint user);

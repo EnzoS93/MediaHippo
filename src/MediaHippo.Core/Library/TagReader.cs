@@ -28,6 +28,9 @@ public sealed class TagLibTagReader : ITagReader
             track.TrackNumber = (int)tag.Track;
             track.DiscNumber = (int)tag.Disc;
             track.HasEmbeddedCover = tag.Pictures is { Length: > 0 };
+            track.TrackGain = Gain(tag.ReplayGainTrackGain);
+            track.AlbumGain = Gain(tag.ReplayGainAlbumGain);
+            track.Peak = tag.ReplayGainTrackPeak is var peak && double.IsFinite(peak) && peak > 0 ? peak : null;
 
             var props = file.Properties;
             if (props is not null)
@@ -46,6 +49,9 @@ public sealed class TagLibTagReader : ITagReader
             track.Title = System.IO.Path.GetFileNameWithoutExtension(absolutePath);
         return track;
     }
+
+    /// <summary>TagLib restituisce NaN se il tag manca; valori assurdi vengono scartati.</summary>
+    internal static double? Gain(double value) => double.IsFinite(value) && Math.Abs(value) <= 30 ? value : null;
 
     private static string Join(string[]? values) =>
         values is { Length: > 0 } ? string.Join("; ", values.Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim())) : "";

@@ -64,6 +64,7 @@ public sealed unsafe class BassAudioEngine : IAudioEngine
     public string? UnavailableReason { get; }
     public bool Gapless { get; set; } = true;
     public double CrossfadeSeconds { get; set; }
+    public Func<string, float>? GainProvider { get; set; }
     public Func<string?>? NextTrackProvider { get; set; }
 
     public event Action<string?>? AdvancedToNext;
@@ -182,7 +183,13 @@ public sealed unsafe class BassAudioEngine : IAudioEngine
         var source = StreamCreateFile(false, absolutePath, 0, 0,
             BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT | BASS_ASYNCFILE | BASS_UNICODE);
         if (source == 0)
+        {
             PlaybackFailed?.Invoke(absolutePath, $"Impossibile aprire il file (errore BASS {ErrorGetCode()}).");
+            return 0;
+        }
+        // Volume uniforme: il guadagno va nei dati del brano, così vale anche dentro il mixer e nelle dissolvenze.
+        var gain = GainProvider?.Invoke(absolutePath) ?? 1f;
+        if (Math.Abs(gain - 1f) > 0.001f) ChannelSetAttribute(source, BASS_ATTRIB_VOLDSP, gain);
         return source;
     }
 
@@ -288,6 +295,34 @@ public sealed unsafe class BassAudioEngine : IAudioEngine
         catch
         {
             // Nessuna eccezione deve tornare nel codice nativo.
+        }
+    }
+
+    public LoudnessMeter? Analyze(string absolutePath, CancellationToken cancellation)
+    {
+        if (!IsAvailable) return null;
+        var stream = StreamCreateFile(false, absolutePath, 0, 0, BASS_STREAM_DECODE | BASS_SAMPLE_FLOAT | BASS_UNICODE);
+        if (stream == 0) return null;
+        try
+        {
+            ChannelGetInfo(stream, out var info);
+            if (info.Freq <= 0 || info.Chans <= 0) return null;
+            var meter = new LoudnessMeter(info.Freq, info.Chans);
+            var buffer = new float[16384 * info.Chans];
+            fixed (float* p = buffer)
+            {
+                while (!cancellation.IsCancellationRequested)
+                {
+                    var bytes = ChannelGetData(stream, p, buffer.Length * sizeof(float));
+                    if (bytes <= 0) break;
+                    meter.Add(new ReadOnlySpan<float>(p, bytes / sizeof(float)));
+                }
+            }
+            return cancellation.IsCancellationRequested ? null : meter;
+        }
+        finally
+        {
+            StreamFree(stream);
         }
     }
 

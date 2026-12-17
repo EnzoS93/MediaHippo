@@ -19,6 +19,7 @@ public sealed class Player : IDisposable
         _paths = paths;
         Queue = queue ?? new PlaybackQueue();
         _engine.NextTrackProvider = ProvideNext;
+        _engine.GainProvider = GainFor;
         _engine.AdvancedToNext += OnAdvancedToNext;
         _engine.SourceEndedWithoutGapless += OnEndedWithoutGapless;
         _engine.PlaybackFailed += (path, reason) => Error?.Invoke($"{Path.GetFileName(path)}: {reason}");
@@ -43,6 +44,31 @@ public sealed class Player : IDisposable
     /// la coda passa al successivo ma non lo avvia. Si spegne da solo quando scatta.
     /// </summary>
     public bool StopAfterCurrent { get; set; }
+
+    /// <summary>Volume uniforme: vale dal prossimo brano aperto.</summary>
+    public ReplayGainMode ReplayGainMode { get; set; } = ReplayGainMode.Track;
+
+    /// <summary>Correzione in dB aggiunta al guadagno ReplayGain.</summary>
+    public double ReplayGainPreamp { get; set; }
+
+    // Brani che il motore sta per aprire, per sapere quale guadagno applicare a ciascun percorso.
+    private readonly Dictionary<string, Track> _opening = new(StringComparer.OrdinalIgnoreCase);
+
+    private void Remember(string absolutePath, Track track)
+    {
+        lock (_opening)
+        {
+            if (_opening.Count > 8) _opening.Clear();
+            _opening[absolutePath] = track;
+        }
+    }
+
+    private float GainFor(string absolutePath)
+    {
+        Track? track;
+        lock (_opening) _opening.TryGetValue(absolutePath, out track);
+        return track is null ? 1f : ReplayGain.Factor(track, ReplayGainMode, ReplayGainPreamp);
+    }
 
     /// <summary>La riproduzione si è fermata per <see cref="StopAfterCurrent"/>.</summary>
     public event Action? StoppedAfterCurrent;
@@ -120,7 +146,9 @@ public sealed class Player : IDisposable
             lock (_gate) track = Queue.Current;
             if (track is null) { CurrentChanged?.Invoke(null); return; }
 
-            if (_engine.Play(_paths.ToAbsolute(track.Path)))
+            var absolute = _paths.ToAbsolute(track.Path);
+            Remember(absolute, track);
+            if (_engine.Play(absolute))
             {
                 _library.RecordPlay(track);
                 CurrentChanged?.Invoke(track);
@@ -139,7 +167,10 @@ public sealed class Player : IDisposable
         lock (_gate)
         {
             var next = Queue.PeekNext();
-            return next is null ? null : _paths.ToAbsolute(next.Path);
+            if (next is null) return null;
+            var absolute = _paths.ToAbsolute(next.Path);
+            Remember(absolute, next);
+            return absolute;
         }
     }
 

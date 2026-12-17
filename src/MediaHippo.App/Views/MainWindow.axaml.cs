@@ -413,6 +413,9 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void OnAnalyzeVolumeClick(object? sender, RoutedEventArgs e) =>
+        await Vm.AnalyzeVolumeAsync(SelectedRows().Select(r => r.Track).ToList());
+
     private void OnShowInFolderClick(object? sender, RoutedEventArgs e)
     {
         if (TrackGrid.SelectedItem is not TrackRow row) return;
@@ -546,5 +549,6 @@ public partial class MainWindow : Window
         if (settings.LibraryImported) Vm.ReloadAfterImport();
         if (settings.Changed) Vm.OnSettingsChanged(settings.FoldersChanged);
         BuildToolbar();
+        if (settings.AnalyzeVolumeRequested) await Vm.AnalyzeMissingVolumeAsync();
     }
 }

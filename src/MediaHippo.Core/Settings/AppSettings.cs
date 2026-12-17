@@ -18,6 +18,12 @@ public sealed class AppSettings
     /// <summary>Dissolvenza incrociata tra i brani, in secondi (0 = spenta).</summary>
     public double CrossfadeSeconds { get; set; }
 
+    /// <summary>Volume uniforme (ReplayGain): "Off", "Track" o "Album".</summary>
+    public string ReplayGainMode { get; set; } = "Track";
+
+    /// <summary>Correzione in dB sul volume uniforme (da -12 a +12).</summary>
+    public double ReplayGainPreamp { get; set; }
+
     /// <summary>Aggiorna la libreria da sola quando si aggiungono, cambiano o tolgono file mentre l'app è aperta.</summary>
     public bool WatchFolders { get; set; } = true;
 

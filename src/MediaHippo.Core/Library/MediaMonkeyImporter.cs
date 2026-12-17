@@ -23,6 +23,7 @@ public sealed record MediaMonkeyImportResult(
     int PlaylistsImported,
     int AutoPlaylistsImported,
     IReadOnlyList<string> AutoPlaylistsWithSkippedRules,
+    int GainsImported,
     IReadOnlyList<string> NotFoundSamples);
 
 /// <summary>
@@ -111,20 +112,33 @@ public sealed class MediaMonkeyImporter
         }
         _database.UpdateImportedProperties(updates, options.OverwriteTags);
 
+        // Volume uniforme: i valori analizzati da MediaMonkey servono solo ai brani che non ne hanno già.
+        var gains = new List<Track>();
+        foreach (var song in songs)
+        {
+            if (song.TrackGain is null || !matchedById.TryGetValue(song.Id, out var track) || track.TrackGain is not null) continue;
+            track.TrackGain = song.TrackGain;
+            track.AlbumGain ??= song.AlbumGain;
+            track.Peak ??= song.Peak;
+            gains.Add(track);
+        }
+        _database.SaveGains(gains);
+
         var playlists = (Imported: 0, AutoImported: 0, Partial: new List<string>());
         if (options.ImportPlaylists && Columns(mm, "Playlists").Contains("PlaylistName"))
             playlists = ImportPlaylists(mm, matchedById);
 
         _library.Load();
         return new MediaMonkeyImportResult(songs.Count, matchedById.Count, songs.Count - matchedById.Count,
-            statsUpdated, tagsUpdated, playlists.Imported, playlists.AutoImported, playlists.Partial, notFound);
+            statsUpdated, tagsUpdated, playlists.Imported, playlists.AutoImported, playlists.Partial, gains.Count, notFound);
     }
 
     // ---------- Lettura del database di MediaMonkey ----------
 
     private sealed record MmSong(
         long Id, string Path, long FileLength, int? Rating, int PlayCount, DateTime? LastPlayed, DateTime? Added,
-        string? Title, string? Artist, string? AlbumArtist, string? Album, string? Genre, int Year);
+        string? Title, string? Artist, string? AlbumArtist, string? Album, string? Genre, int Year,
+        double? TrackGain, double? AlbumGain, double? Peak);
 
     private static SqliteConnection Open(string path)
     {
@@ -156,7 +170,8 @@ public sealed class MediaMonkeyImporter
             SELECT s.ID, s.SongPath, {Col("FileLength", "0")}, {Col("Rating")}, {Col("PlayCounter", "0")},
                    {Col("LastTimePlayed")}, {Col("DateAdded")}, {Col("SongTitle")}, {Col("Artist")},
                    {Col("AlbumArtist")}, {Col("Album")}, {Col("Genre")}, {Col("Year", "0")},
-                   {(hasMedias ? "m.DriveLetter" : "NULL")}
+                   {(hasMedias ? "m.DriveLetter" : "NULL")},
+                   {Col("NormalizeTrack")}, {Col("NormalizeAlbum")}, {Col("MaxSample")}
             FROM Songs s {(hasMedias ? "LEFT JOIN Medias m ON m.IDMedia = s.IDMedia" : "")};
             """;
         var list = new List<MmSong>();
@@ -182,10 +197,16 @@ public sealed class MediaMonkeyImporter
                 LastPlayed: FromDelphi(r.IsDBNull(5) ? null : Convert.ToDouble(r.GetValue(5))),
                 Added: FromDelphi(r.IsDBNull(6) ? null : Convert.ToDouble(r.GetValue(6))),
                 Title: Text(r, 7), Artist: Text(r, 8), AlbumArtist: Text(r, 9), Album: Text(r, 10), Genre: Text(r, 11),
-                Year: ToYear(r.IsDBNull(12) ? 0 : Convert.ToInt32(r.GetValue(12)))));
+                Year: ToYear(r.IsDBNull(12) ? 0 : Convert.ToInt32(r.GetValue(12))),
+                TrackGain: GainOf(r, 14), AlbumGain: GainOf(r, 15),
+                Peak: r.IsDBNull(16) || Convert.ToDouble(r.GetValue(16)) is not (> 0 and <= 4) ? null : Convert.ToDouble(r.GetValue(16))));
         }
         return list;
     }
+
+    /// <summary>MediaMonkey usa -999999 per "non analizzato"; valori oltre ±30 dB sono errori.</summary>
+    private static double? GainOf(SqliteDataReader r, int i) =>
+        r.IsDBNull(i) ? null : TagLibTagReader.Gain(Convert.ToDouble(r.GetValue(i)));
 
     private static string? Text(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetValue(i)?.ToString();
 

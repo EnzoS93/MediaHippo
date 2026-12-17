@@ -121,6 +121,7 @@ public sealed partial class MainViewModel : ObservableObject
     public void SaveState()
     {
         _scanCancellation?.Cancel();
+        _analysisCancellation?.Cancel();
         _services.SaveSettings();
     }
 
@@ -635,6 +636,50 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void CancelScan() => _scanCancellation?.Cancel();
 
+    // ---------- Volume uniforme ----------
+
+    [ObservableProperty] public partial bool IsAnalyzing { get; set; }
+
+    private CancellationTokenSource? _analysisCancellation;
+
+    [RelayCommand]
+    private void CancelAnalysis() => _analysisCancellation?.Cancel();
+
+    /// <summary>Analizza il volume dei brani della libreria che non hanno ancora un valore.</summary>
+    public Task AnalyzeMissingVolumeAsync() =>
+        AnalyzeVolumeAsync(_services.Library.Snapshot().Where(t => t.TrackGain is null).ToList());
+
+    /// <summary>Misura il volume (ReplayGain) dei brani indicati, in background.</summary>
+    public async Task AnalyzeVolumeAsync(IReadOnlyList<Track> tracks)
+    {
+        if (IsAnalyzing || tracks.Count == 0) return;
+        if (!_services.Player.Engine.IsAvailable)
+        {
+            ScanStatus = "Analisi del volume non disponibile: motore audio non caricato";
+            return;
+        }
+        IsAnalyzing = true;
+        _analysisCancellation = new CancellationTokenSource();
+        var progress = new Progress<(int Done, int Total)>(p => ScanStatus = $"Analisi volume {p.Done:N0} di {p.Total:N0}");
+        try
+        {
+            var analyzer = new VolumeAnalyzer(_services.Player.Engine, _services.Database, _services.Paths);
+            var result = await analyzer.AnalyzeAsync(tracks, _services.Library.Snapshot(), progress, _analysisCancellation.Token);
+            ScanStatus = (result.Cancelled ? "Analisi interrotta: " : "Volume analizzato: ")
+                + $"{result.Analyzed:N0} brani, {result.AlbumsWithGain:N0} album"
+                + (result.Failed > 0 ? $", {result.Failed:N0} non letti" : "");
+        }
+        catch (Exception ex)
+        {
+            ScanStatus = "Errore nell'analisi del volume: " + ex.Message;
+        }
+        finally
+        {
+            IsAnalyzing = false;
+            _analysisCancellation = null;
+        }
+    }
+
     /// <summary>Dopo una modifica di tag o valutazione dalla finestra Proprietà.</summary>
     public void AfterTrackEdited()
     {
@@ -686,6 +731,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _services.Player.Engine.Gapless = _services.Settings.Gapless;
         _services.Player.Engine.CrossfadeSeconds = _services.Settings.CrossfadeSeconds;
+        _services.ApplyReplayGain();
         _services.SaveSettings();
         OnPropertyChanged(nameof(HasLibraryFolders));
         _services.UpdateWatcher();

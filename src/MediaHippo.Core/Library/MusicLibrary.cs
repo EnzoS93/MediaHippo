@@ -59,6 +59,9 @@ public sealed class MusicLibrary
                     t.PlayCount = existing.PlayCount;
                     t.LastPlayedTicks = existing.LastPlayedTicks;
                     t.AddedTicks = existing.AddedTicks;
+                    t.TrackGain ??= existing.TrackGain;
+                    t.AlbumGain ??= existing.AlbumGain;
+                    t.Peak ??= existing.Peak;
                 }
                 _byId[t.Id] = t;
             }

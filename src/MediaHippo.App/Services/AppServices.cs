@@ -46,7 +46,16 @@ public sealed class AppServices : IDisposable
             CrossfadeSeconds = settings.CrossfadeSeconds,
         };
         var player = new Player(engine, library, paths);
-        return new AppServices(paths, settings, database, library, scanner, player, new FolderWatcher());
+        var services = new AppServices(paths, settings, database, library, scanner, player, new FolderWatcher());
+        services.ApplyReplayGain();
+        return services;
+    }
+
+    /// <summary>Passa al lettore le impostazioni del volume uniforme (valgono dal prossimo brano).</summary>
+    public void ApplyReplayGain()
+    {
+        Player.ReplayGainMode = Enum.TryParse<ReplayGainMode>(Settings.ReplayGainMode, out var mode) ? mode : ReplayGainMode.Track;
+        Player.ReplayGainPreamp = Math.Clamp(Settings.ReplayGainPreamp, -12, 12);
     }
 
     public void SaveSettings() => Settings.Save(Paths.SettingsPath);

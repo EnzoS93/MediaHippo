@@ -93,6 +93,43 @@ public sealed class MediaMonkeyImporterTests : IDisposable
     }
 
     [Fact]
+    public void ImportsReplayGainOnlyForTracksWithoutIt()
+    {
+        CreateMediaMonkeyDb();
+        using (var c = new SqliteConnection($"Data Source={_mmPath};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = """
+                ALTER TABLE Songs ADD COLUMN NormalizeTrack REAL DEFAULT -999999;
+                ALTER TABLE Songs ADD COLUMN NormalizeAlbum REAL DEFAULT -999999;
+                ALTER TABLE Songs ADD COLUMN MaxSample REAL DEFAULT -1;
+                UPDATE Songs SET NormalizeTrack = -6.5, NormalizeAlbum = -7.25, MaxSample = 0.98 WHERE ID = 10;
+                UPDATE Songs SET NormalizeTrack = 3.0 WHERE ID = 11;
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        var (db, library) = CreateLibrary();
+        using (db)
+        {
+            // "Spostata" ha già un valore suo: quello di MediaMonkey non lo sostituisce.
+            var spostata = library.Snapshot().Single(t => t.Title == "Spostata");
+            spostata.TrackGain = -2;
+            db.SaveGains([spostata]);
+
+            var result = new MediaMonkeyImporter(db, library).Import(_mmPath, new MediaMonkeyImportOptions());
+
+            Assert.Equal(1, result.GainsImported);
+            var tracks = db.LoadAllTracks().ToDictionary(t => t.Title);
+            Assert.Equal(-6.5, tracks["Ultima corsa"].TrackGain);
+            Assert.Equal(-7.25, tracks["Ultima corsa"].AlbumGain);
+            Assert.Equal(0.98, tracks["Ultima corsa"].Peak);
+            Assert.Equal(-2, tracks["Spostata"].TrackGain);
+            Assert.Null(tracks["Spostata"].AlbumGain);
+        }
+    }
+
+    [Fact]
     public void OverwritesTagsOnlyWhenAsked()
     {
         CreateMediaMonkeyDb();

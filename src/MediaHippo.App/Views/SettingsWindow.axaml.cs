@@ -23,6 +23,12 @@ public partial class SettingsWindow : Window
         GaplessBox.IsChecked = services.Settings.Gapless;
         CrossfadeSlider.Value = services.Settings.CrossfadeSeconds;
         UpdateCrossfadeText();
+        ReplayGainBox.SelectedIndex = services.Settings.ReplayGainMode switch { "Off" => 0, "Album" => 2, _ => 1 };
+        PreampSlider.Value = services.Settings.ReplayGainPreamp;
+        UpdatePreampText();
+        var missing = services.Library.Snapshot().Count(t => t.TrackGain is null);
+        MissingGainText.Text = missing == 0 ? "Tutti i brani hanno un valore" : $"{missing:N0} brani senza valore";
+        AnalyzeVolumeButton.IsEnabled = missing > 0;
         WatchBox.IsChecked = services.Settings.WatchFolders;
         ThemeBox.SelectedIndex = services.Settings.Theme switch { "Light" => 1, "System" => 2, _ => 0 };
         foreach (var action in ToolbarActions.All)
@@ -88,7 +94,8 @@ public partial class SettingsWindow : Window
             var text = $"Brani in MediaMonkey: {r.SongsInMediaMonkey:N0}. Abbinati: {r.Matched:N0}. " +
                        $"Statistiche aggiornate: {r.StatisticsUpdated:N0}. ";
             if (options.OverwriteTags) text += $"Tag aggiornati: {r.TagsUpdated:N0}. ";
-            text += $"Playlist importate: {r.PlaylistsImported:N0}, automatiche: {r.AutoPlaylistsImported:N0}.";
+            text += $"Playlist importate: {r.PlaylistsImported:N0}, automatiche: {r.AutoPlaylistsImported:N0}. ";
+            text += $"Valori di volume uniforme: {r.GainsImported:N0}.";
             if (r.AutoPlaylistsWithSkippedRules.Count > 0)
                 text += $"\nRegole non convertite (controlla queste playlist): {string.Join(", ", r.AutoPlaylistsWithSkippedRules)}";
             if (r.NotFound > 0)
@@ -166,12 +173,32 @@ public partial class SettingsWindow : Window
         CrossfadeText.Text = seconds == 0 ? "spenta" : $"{seconds} secondi";
     }
 
+    /// <summary>L'utente ha chiesto di analizzare il volume dei brani che non hanno un valore.</summary>
+    public bool AnalyzeVolumeRequested { get; private set; }
+
+    private void OnAnalyzeVolumeClick(object? sender, RoutedEventArgs e)
+    {
+        AnalyzeVolumeRequested = true;
+        OnCloseClick(sender, e);
+    }
+
+    private void OnPreampChanged(object? sender, Avalonia.Controls.Primitives.RangeBaseValueChangedEventArgs e) => UpdatePreampText();
+
+    private void UpdatePreampText()
+    {
+        if (PreampText is null) return;
+        var db = (int)Math.Round(PreampSlider.Value);
+        PreampText.Text = db == 0 ? "0 dB" : $"{db:+0;-0} dB";
+    }
+
     private void OnCloseClick(object? sender, RoutedEventArgs e)
     {
         _services.Settings.LibraryFolders = _folders;
         _services.Settings.ScanThreads = (int)(ThreadsBox.Value ?? 3);
         _services.Settings.Gapless = GaplessBox.IsChecked == true;
         _services.Settings.CrossfadeSeconds = Math.Round(CrossfadeSlider.Value);
+        _services.Settings.ReplayGainMode = ReplayGainBox.SelectedIndex switch { 0 => "Off", 2 => "Album", _ => "Track" };
+        _services.Settings.ReplayGainPreamp = Math.Round(PreampSlider.Value);
         _services.Settings.WatchFolders = WatchBox.IsChecked == true;
         _services.Settings.ToolbarButtons = ToolbarChoices.Children.OfType<CheckBox>()
             .Where(c => c.IsChecked == true && c.Tag is string)

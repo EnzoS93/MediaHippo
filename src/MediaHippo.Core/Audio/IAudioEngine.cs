@@ -36,6 +36,17 @@ public interface IAudioEngine : IDisposable
     double CrossfadeSeconds { get; set; }
 
     /// <summary>
+    /// Fattore di volume (1 = invariato) da applicare a un file quando viene aperto: serve al volume uniforme.
+    /// Viene chiamato anche dal thread audio.
+    /// </summary>
+    Func<string, float>? GainProvider { get; set; }
+
+    /// <summary>
+    /// Decodifica tutto il file e ne misura loudness e picco, senza riprodurlo. Null se non si può aprire.
+    /// </summary>
+    LoudnessMeter? Analyze(string absolutePath, CancellationToken cancellation) => null;
+
+    /// <summary>
     /// Chiamato dal motore quando sta per finire il brano corrente: deve restituire
     /// il percorso assoluto del successivo, o null per fermarsi.
     /// </summary>

@@ -19,6 +19,7 @@ public sealed class PlayerTests
         public bool Gapless { get; set; } = true;
         public double CrossfadeSeconds { get; set; }
         public Func<string?>? NextTrackProvider { get; set; }
+        public Func<string, float>? GainProvider { get; set; }
         public string? Playing { get; private set; }
         public event Action<string?>? AdvancedToNext;
         public event Action? SourceEndedWithoutGapless;
@@ -57,6 +58,24 @@ public sealed class PlayerTests
         var engine = new FakeEngine();
         var player = new Player(engine, library, new PortablePaths(Path.Combine(root, "MediaHippo")));
         return (player, engine, library.Snapshot());
+    }
+
+    [Fact]
+    public void GainProviderAppliesReplayGainOfCurrentAndNextTrack()
+    {
+        var (player, engine, tracks) = Create();
+        tracks[0].TrackGain = -6;
+        tracks[1].TrackGain = 4;
+        tracks[1].Peak = 0.5;
+        player.PlayTracks(tracks, 0);
+
+        Assert.Equal(0.501f, engine.GainProvider!(engine.Playing!), 0.001f);
+        var next = engine.NextTrackProvider!()!;
+        // +4 dB vorrebbe 1.58, ma con picco 0.5 il massimo senza distorsione è 2: resta 1.58.
+        Assert.Equal(1.585f, engine.GainProvider(next), 0.001f);
+
+        player.ReplayGainMode = ReplayGainMode.Off;
+        Assert.Equal(1f, engine.GainProvider(next));
     }
 
     [Theory]

@@ -8,7 +8,7 @@ namespace MediaHippo.Core.Library;
 /// </summary>
 public sealed class LibraryDatabase : IDisposable
 {
-    public const int SchemaVersion = 3;
+    public const int SchemaVersion = 4;
 
     private readonly SqliteConnection _connection;
     private readonly Lock _gate = new();
@@ -47,6 +47,9 @@ public sealed class LibraryDatabase : IDisposable
         if (version < 2) Execute("ALTER TABLE playlists ADD COLUMN rules TEXT;");
         // Dalla versione 3 il voto è in mezze stelle (0–10) invece che in stelle (0–5).
         if (version < 3) Execute("UPDATE tracks SET rating = rating * 2 WHERE rating > 0;");
+        // v4: volume uniforme (ReplayGain), in dB; null = non disponibile.
+        if (version < 4)
+            Execute("ALTER TABLE tracks ADD COLUMN track_gain REAL; ALTER TABLE tracks ADD COLUMN album_gain REAL; ALTER TABLE tracks ADD COLUMN peak REAL;");
         Execute($"PRAGMA user_version = {SchemaVersion};");
     }
 
@@ -118,7 +121,7 @@ public sealed class LibraryDatabase : IDisposable
     private const string TrackColumns = """
         id, path, file_size, modified, title, artist, album_artist, album, genre, year,
         track_no, disc_no, duration_ms, bitrate, sample_rate, codec, rating, play_count,
-        last_played, added, has_cover
+        last_played, added, has_cover, track_gain, album_gain, peak
         """;
 
     /// <summary>Carica tutta la libreria in memoria.</summary>
@@ -200,21 +203,27 @@ public sealed class LibraryDatabase : IDisposable
             cmd.Transaction = tx;
             cmd.CommandText = """
                 INSERT INTO tracks (path, file_size, modified, title, artist, album_artist, album, genre,
-                    year, track_no, disc_no, duration_ms, bitrate, sample_rate, codec, added, has_cover)
+                    year, track_no, disc_no, duration_ms, bitrate, sample_rate, codec, added, has_cover,
+                    track_gain, album_gain, peak)
                 VALUES ($path, $size, $mod, $title, $artist, $aartist, $album, $genre,
-                    $year, $track, $disc, $dur, $br, $sr, $codec, $added, $cover)
+                    $year, $track, $disc, $dur, $br, $sr, $codec, $added, $cover, $tg, $ag, $pk)
                 ON CONFLICT(path) DO UPDATE SET
                     file_size = excluded.file_size, modified = excluded.modified,
                     title = excluded.title, artist = excluded.artist, album_artist = excluded.album_artist,
                     album = excluded.album, genre = excluded.genre, year = excluded.year,
                     track_no = excluded.track_no, disc_no = excluded.disc_no, duration_ms = excluded.duration_ms,
                     bitrate = excluded.bitrate, sample_rate = excluded.sample_rate, codec = excluded.codec,
-                    has_cover = excluded.has_cover
+                    has_cover = excluded.has_cover,
+                    -- I valori di volume dei tag vincono; se il file non li ha restano quelli importati o analizzati.
+                    track_gain = COALESCE(excluded.track_gain, tracks.track_gain),
+                    album_gain = COALESCE(excluded.album_gain, tracks.album_gain),
+                    peak = COALESCE(excluded.peak, tracks.peak)
                 RETURNING id;
                 """;
             var p = new Dictionary<string, SqliteParameter>();
             foreach (var name in new[] { "$path", "$size", "$mod", "$title", "$artist", "$aartist", "$album", "$genre",
-                                         "$year", "$track", "$disc", "$dur", "$br", "$sr", "$codec", "$added", "$cover" })
+                                         "$year", "$track", "$disc", "$dur", "$br", "$sr", "$codec", "$added", "$cover",
+                                         "$tg", "$ag", "$pk" })
                 p[name] = cmd.Parameters.Add(name, SqliteType.Text);
             cmd.Prepare();
 
@@ -237,6 +246,9 @@ public sealed class LibraryDatabase : IDisposable
                 p["$codec"].Value = t.Codec;
                 p["$added"].Value = t.AddedTicks;
                 p["$cover"].Value = t.HasEmbeddedCover ? 1 : 0;
+                p["$tg"].Value = (object?)t.TrackGain ?? DBNull.Value;
+                p["$ag"].Value = (object?)t.AlbumGain ?? DBNull.Value;
+                p["$pk"].Value = (object?)t.Peak ?? DBNull.Value;
                 t.Id = Convert.ToInt64(cmd.ExecuteScalar());
             }
             tx.Commit();
@@ -479,7 +491,36 @@ public sealed class LibraryDatabase : IDisposable
         LastPlayedTicks = r.GetInt64(18),
         AddedTicks = r.GetInt64(19),
         HasEmbeddedCover = r.GetInt32(20) != 0,
+        TrackGain = r.IsDBNull(21) ? null : r.GetDouble(21),
+        AlbumGain = r.IsDBNull(22) ? null : r.GetDouble(22),
+        Peak = r.IsDBNull(23) ? null : r.GetDouble(23),
     };
+
+    /// <summary>Salva i valori di volume (ReplayGain) di più brani.</summary>
+    public void SaveGains(IReadOnlyList<Track> tracks)
+    {
+        if (tracks.Count == 0) return;
+        lock (_gate)
+        {
+            using var tx = _connection.BeginTransaction();
+            using var cmd = _connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "UPDATE tracks SET track_gain = $tg, album_gain = $ag, peak = $pk WHERE id = $id;";
+            var id = cmd.Parameters.Add("$id", SqliteType.Integer);
+            var tg = cmd.Parameters.Add("$tg", SqliteType.Real);
+            var ag = cmd.Parameters.Add("$ag", SqliteType.Real);
+            var pk = cmd.Parameters.Add("$pk", SqliteType.Real);
+            foreach (var t in tracks)
+            {
+                id.Value = t.Id;
+                tg.Value = (object?)t.TrackGain ?? DBNull.Value;
+                ag.Value = (object?)t.AlbumGain ?? DBNull.Value;
+                pk.Value = (object?)t.Peak ?? DBNull.Value;
+                cmd.ExecuteNonQuery();
+            }
+            tx.Commit();
+        }
+    }
 
     private void Execute(string sql)
     {

@@ -24,13 +24,21 @@ public sealed class Track
     public int SampleRate { get; set; }
     public string Codec { get; set; } = "";
 
-    /// <summary>Valutazione 0–5 stelle.</summary>
     /// <summary>Voto in mezze stelle: 0 = nessun voto, 1 = mezza stella, 10 = cinque stelle.</summary>
     public int Rating { get; set; }
     public int PlayCount { get; set; }
     public long LastPlayedTicks { get; set; }
     public long AddedTicks { get; set; }
     public bool HasEmbeddedCover { get; set; }
+
+    /// <summary>ReplayGain del brano in dB (null = non analizzato).</summary>
+    public double? TrackGain { get; set; }
+
+    /// <summary>ReplayGain dell'album in dB (null = non disponibile).</summary>
+    public double? AlbumGain { get; set; }
+
+    /// <summary>Picco del brano (1.0 = fondo scala), per evitare la distorsione quando si alza il volume.</summary>
+    public double? Peak { get; set; }
 
     /// <summary>Artista dell'album se presente, altrimenti artista del brano.</summary>
     public string DisplayAlbumArtist => string.IsNullOrEmpty(AlbumArtist) ? Artist : AlbumArtist;
