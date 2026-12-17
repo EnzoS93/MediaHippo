@@ -71,6 +71,7 @@ public sealed class MediaMonkeyImporter
 
         var matchedById = new Dictionary<long, Track>();
         var notFound = new List<string>();
+        var missing = new List<Track>();
         foreach (var song in songs)
         {
             var path = WithoutDrive(song.Path);
@@ -83,6 +84,13 @@ public sealed class MediaMonkeyImporter
             if (track is null)
             {
                 if (notFound.Count < 20) notFound.Add(song.Path);
+                missing.Add(new Track
+                {
+                    Path = song.Path, FileSize = song.FileLength, Title = song.Title ?? "", Artist = song.Artist ?? "",
+                    AlbumArtist = song.AlbumArtist ?? "", Album = song.Album ?? "", Genre = song.Genre ?? "", Year = song.Year,
+                    DurationMs = song.DurationMs, Rating = song.Rating ?? 0, PlayCount = song.PlayCount,
+                    LastPlayedTicks = song.LastPlayed?.Ticks ?? 0,
+                });
                 continue;
             }
             matchedById[song.Id] = track;
@@ -111,6 +119,8 @@ public sealed class MediaMonkeyImporter
             if (changed) updates.Add(track);
         }
         _database.UpdateImportedProperties(updates, options.OverwriteTags);
+        // Si ritrovano nel pannello Salute, con voto e ascolti che avevano in MediaMonkey.
+        _database.ReplaceMediaMonkeyMissing(missing);
 
         // Volume uniforme: i valori analizzati da MediaMonkey servono solo ai brani che non ne hanno già.
         var gains = new List<Track>();
@@ -138,7 +148,7 @@ public sealed class MediaMonkeyImporter
     private sealed record MmSong(
         long Id, string Path, long FileLength, int? Rating, int PlayCount, DateTime? LastPlayed, DateTime? Added,
         string? Title, string? Artist, string? AlbumArtist, string? Album, string? Genre, int Year,
-        double? TrackGain, double? AlbumGain, double? Peak);
+        double? TrackGain, double? AlbumGain, double? Peak, int DurationMs);
 
     private static SqliteConnection Open(string path)
     {
@@ -171,7 +181,7 @@ public sealed class MediaMonkeyImporter
                    {Col("LastTimePlayed")}, {Col("DateAdded")}, {Col("SongTitle")}, {Col("Artist")},
                    {Col("AlbumArtist")}, {Col("Album")}, {Col("Genre")}, {Col("Year", "0")},
                    {(hasMedias ? "m.DriveLetter" : "NULL")},
-                   {Col("NormalizeTrack")}, {Col("NormalizeAlbum")}, {Col("MaxSample")}
+                   {Col("NormalizeTrack")}, {Col("NormalizeAlbum")}, {Col("MaxSample")}, {Col("SongLength", "0")}
             FROM Songs s {(hasMedias ? "LEFT JOIN Medias m ON m.IDMedia = s.IDMedia" : "")};
             """;
         var list = new List<MmSong>();
@@ -199,7 +209,8 @@ public sealed class MediaMonkeyImporter
                 Title: Text(r, 7), Artist: Text(r, 8), AlbumArtist: Text(r, 9), Album: Text(r, 10), Genre: Text(r, 11),
                 Year: ToYear(r.IsDBNull(12) ? 0 : Convert.ToInt32(r.GetValue(12))),
                 TrackGain: GainOf(r, 14), AlbumGain: GainOf(r, 15),
-                Peak: r.IsDBNull(16) || Convert.ToDouble(r.GetValue(16)) is not (> 0 and <= 4) ? null : Convert.ToDouble(r.GetValue(16))));
+                Peak: r.IsDBNull(16) || Convert.ToDouble(r.GetValue(16)) is not (> 0 and <= 4) ? null : Convert.ToDouble(r.GetValue(16)),
+                DurationMs: r.IsDBNull(17) ? 0 : (int)Math.Clamp(Convert.ToInt64(r.GetValue(17)), 0, int.MaxValue)));
         }
         return list;
     }
@@ -227,6 +238,25 @@ public sealed class MediaMonkeyImporter
         if (p.Length >= 2 && p[1] == ':') p = p[2..];
         else if (p.StartsWith(':')) p = p[1..];
         return p;
+    }
+
+    /// <summary>
+    /// I brani di MediaMonkey non trovati che non hanno ancora un file nella libreria
+    /// (abbinati come nell'importazione: percorso senza unità, oppure nome del file e dimensione).
+    /// </summary>
+    public static List<Track> StillMissing(IReadOnlyList<Track> missing, IEnumerable<Track> library, Func<string, string> toAbsolute)
+    {
+        if (missing.Count == 0) return [];
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var names = new HashSet<(string, long)>();
+        foreach (var t in library)
+        {
+            var absolute = toAbsolute(t.Path);
+            paths.Add(WithoutDrive(absolute));
+            names.Add((FileNameOf(absolute).ToLowerInvariant(), t.FileSize));
+        }
+        return missing.Where(m => !paths.Contains(WithoutDrive(m.Path))
+                                  && !names.Contains((FileNameOf(m.Path).ToLowerInvariant(), m.FileSize))).ToList();
     }
 
     private static string FileNameOf(string path)

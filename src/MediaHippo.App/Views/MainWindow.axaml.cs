@@ -215,6 +215,14 @@ public partial class MainWindow : Window
             Vm.RemoveFromPlaylist(rows);
             return;
         }
+        if (rows.All(r => r.Track.Id < 0))
+        {
+            var which = rows.Count == 1 ? $"\"{rows[0].Title}\"" : $"{rows.Count} brani";
+            if (await ConfirmDialog.ShowAsync(this, "Togliere dall'elenco?",
+                    $"Vuoi togliere {which} dall'elenco dei brani di MediaMonkey non trovati? Non viene cancellato nessun file.", "Togli"))
+                Vm.DeleteFiles(rows);
+            return;
+        }
         var what = rows.Count == 1 ? $"il file di \"{rows[0].Title}\"" : $"i file di {rows.Count} brani";
         var ok = await ConfirmDialog.ShowAsync(this, "Eliminare dal disco?",
             $"Vuoi eliminare {what}? Su una scheda SD Windows non ha il Cestino, quindi i file vengono cancellati definitivamente.",

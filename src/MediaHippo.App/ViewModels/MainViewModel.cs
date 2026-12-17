@@ -318,7 +318,8 @@ public sealed partial class MainViewModel : ObservableObject
         if (_health is null) RefreshTracks();
         var source = _services.Library.Query(SearchText);
         var paths = _services.Paths;
-        var health = await Task.Run(() => LibraryHealth.Check(source, paths));
+        var database = _services.Database;
+        var health = await Task.Run(() => LibraryHealth.Check(source, paths, database.LoadMediaMonkeyMissing()));
         if (run != _healthRun || ActiveNav?.Kind != NavKind.Health) return;
 
         _health = health;
@@ -905,7 +906,14 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var deleted = new List<long>();
         var failed = 0;
-        foreach (var row in rows)
+        // Brani di MediaMonkey non trovati: non hanno un file, si tolgono solo dall'elenco.
+        var notFound = rows.Where(r => r.Track.Id < 0).Select(r => r.Track.Id).ToList();
+        if (notFound.Count > 0)
+        {
+            _services.Database.DeleteMediaMonkeyMissing(notFound);
+            if (notFound.Count == rows.Count) Refresh(keepGroup: true);
+        }
+        foreach (var row in rows.Where(r => r.Track.Id >= 0))
         {
             var path = _services.Paths.ToAbsolute(row.Track.Path);
             try

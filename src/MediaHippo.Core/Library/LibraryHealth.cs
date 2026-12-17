@@ -27,6 +27,7 @@ public enum HealthIssue
     MissingTags,
     NoYearOrGenre,
     NotAnalyzed,
+    NotFoundFromMediaMonkey,
 }
 
 /// <summary>
@@ -49,12 +50,18 @@ public static class LibraryHealth
         HealthIssue.MissingTags => "Tag mancanti",
         HealthIssue.NoYearOrGenre => "Senza anno o genere",
         HealthIssue.NotAnalyzed => "Lossless da analizzare",
+        HealthIssue.NotFoundFromMediaMonkey => "Non trovati da MediaMonkey",
         _ => issue.ToString(),
     };
 
-    public static Dictionary<HealthIssue, List<Track>> Check(IEnumerable<Track> tracks, PortablePaths paths)
+    /// <param name="mediaMonkeyMissing">Brani dell'ultima importazione da MediaMonkey che non avevano un file.</param>
+    public static Dictionary<HealthIssue, List<Track>> Check(IReadOnlyCollection<Track> tracks, PortablePaths paths,
+        IReadOnlyList<Track>? mediaMonkeyMissing = null)
     {
         var result = Enum.GetValues<HealthIssue>().ToDictionary(i => i, _ => new List<Track>());
+        if (mediaMonkeyMissing is { Count: > 0 })
+            result[HealthIssue.NotFoundFromMediaMonkey] = MediaMonkeyImporter.StillMissing(mediaMonkeyMissing, tracks, paths.ToAbsolute)
+                .OrderByDescending(t => t.Rating).ThenByDescending(t => t.PlayCount).ToList();
         foreach (var folder in tracks.GroupBy(t => Path.GetDirectoryName(paths.ToAbsolute(t.Path)) ?? "", StringComparer.OrdinalIgnoreCase))
         {
             var files = ListFiles(folder.Key);
@@ -106,6 +113,8 @@ public static class LibraryHealth
         },
         HealthIssue.NoCover => "Nessuna copertina nel file né nella cartella",
         HealthIssue.NotAnalyzed => "Non ancora controllato: usa Analizza i file lossless",
+        HealthIssue.NotFoundFromMediaMonkey => (t.Rating > 0 ? $"Voto {t.Rating / 2.0:0.#} stelle, " : "")
+            + (t.PlayCount == 1 ? "1 ascolto" : $"{t.PlayCount:N0} ascolti") + " in MediaMonkey; nessun file corrispondente",
         HealthIssue.MissingTags => "Manca " + string.Join(", ", MissingTags(t)),
         HealthIssue.NoYearOrGenre => t.Year <= 0 && string.IsNullOrWhiteSpace(t.Genre) ? "Mancano anno e genere"
             : t.Year <= 0 ? "Manca l'anno" : "Manca il genere",

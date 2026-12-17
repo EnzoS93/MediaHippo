@@ -8,7 +8,7 @@ namespace MediaHippo.Core.Library;
 /// </summary>
 public sealed class LibraryDatabase : IDisposable
 {
-    public const int SchemaVersion = 5;
+    public const int SchemaVersion = 6;
 
     private readonly SqliteConnection _connection;
     private readonly Lock _gate = new();
@@ -53,6 +53,16 @@ public sealed class LibraryDatabase : IDisposable
         // v5: analisi della qualità dei file senza perdita (falsi lossless e falsi 24 bit) e file non riproducibili.
         if (version < 5)
             Execute("ALTER TABLE tracks ADD COLUMN quality INTEGER; ALTER TABLE tracks ADD COLUMN quality_cutoff INTEGER; ALTER TABLE tracks ADD COLUMN play_error TEXT;");
+        // v6: brani del database di MediaMonkey che l'importazione non ha trovato tra i file.
+        if (version < 6)
+            Execute("""
+                CREATE TABLE IF NOT EXISTS mm_missing (
+                    id INTEGER PRIMARY KEY, path TEXT NOT NULL, file_size INTEGER NOT NULL DEFAULT 0,
+                    title TEXT NOT NULL DEFAULT '', artist TEXT NOT NULL DEFAULT '', album_artist TEXT NOT NULL DEFAULT '',
+                    album TEXT NOT NULL DEFAULT '', genre TEXT NOT NULL DEFAULT '', year INTEGER NOT NULL DEFAULT 0,
+                    duration_ms INTEGER NOT NULL DEFAULT 0, rating INTEGER NOT NULL DEFAULT 0,
+                    play_count INTEGER NOT NULL DEFAULT 0, last_played INTEGER NOT NULL DEFAULT 0);
+                """);
         Execute($"PRAGMA user_version = {SchemaVersion};");
     }
 
@@ -257,6 +267,93 @@ public sealed class LibraryDatabase : IDisposable
                 t.Id = Convert.ToInt64(cmd.ExecuteScalar());
             }
             tx.Commit();
+        }
+    }
+
+    // ---------- Brani di MediaMonkey non trovati ----------
+
+    /// <summary>Sostituisce l'elenco dei brani di MediaMonkey non trovati con quello dell'ultima importazione.</summary>
+    public void ReplaceMediaMonkeyMissing(IReadOnlyList<Track> songs)
+    {
+        lock (_gate)
+        {
+            using var tx = _connection.BeginTransaction();
+            using var cmd = _connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "DELETE FROM mm_missing;";
+            cmd.ExecuteNonQuery();
+            cmd.CommandText = """
+                INSERT INTO mm_missing (path, file_size, title, artist, album_artist, album, genre, year, duration_ms,
+                    rating, play_count, last_played)
+                VALUES ($path, $size, $title, $artist, $aartist, $album, $genre, $year, $dur, $rating, $plays, $last);
+                """;
+            var p = new Dictionary<string, SqliteParameter>();
+            foreach (var name in new[] { "$path", "$size", "$title", "$artist", "$aartist", "$album", "$genre", "$year", "$dur", "$rating", "$plays", "$last" })
+                p[name] = cmd.Parameters.Add(name, SqliteType.Text);
+            foreach (var t in songs)
+            {
+                p["$path"].Value = t.Path;
+                p["$size"].Value = t.FileSize;
+                p["$title"].Value = t.Title;
+                p["$artist"].Value = t.Artist;
+                p["$aartist"].Value = t.AlbumArtist;
+                p["$album"].Value = t.Album;
+                p["$genre"].Value = t.Genre;
+                p["$year"].Value = t.Year;
+                p["$dur"].Value = t.DurationMs;
+                p["$rating"].Value = t.Rating;
+                p["$plays"].Value = t.PlayCount;
+                p["$last"].Value = t.LastPlayedTicks;
+                cmd.ExecuteNonQuery();
+            }
+            tx.Commit();
+        }
+    }
+
+    /// <summary>
+    /// I brani di MediaMonkey non trovati, come brani "finti" con id negativo (non sono nella libreria):
+    /// il percorso è quello che aveva in MediaMonkey.
+    /// </summary>
+    public List<Track> LoadMediaMonkeyMissing()
+    {
+        lock (_gate)
+        {
+            using var cmd = _connection.CreateCommand();
+            cmd.CommandText = """
+                SELECT id, path, file_size, title, artist, album_artist, album, genre, year, duration_ms,
+                       rating, play_count, last_played FROM mm_missing;
+                """;
+            var list = new List<Track>();
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                var path = r.GetString(1);
+                list.Add(new Track
+                {
+                    Id = -r.GetInt64(0), Path = path, FileSize = r.GetInt64(2), Title = r.GetString(3), Artist = r.GetString(4),
+                    AlbumArtist = r.GetString(5), Album = r.GetString(6), Genre = r.GetString(7), Year = r.GetInt32(8),
+                    DurationMs = r.GetInt32(9), Rating = r.GetInt32(10), PlayCount = r.GetInt32(11), LastPlayedTicks = r.GetInt64(12),
+                    Codec = System.IO.Path.GetExtension(path.Replace('\\', '/')).TrimStart('.').ToUpperInvariant(),
+                });
+            }
+            return list;
+        }
+    }
+
+    /// <summary>Toglie dall'elenco dei non trovati (ids come li dà <see cref="LoadMediaMonkeyMissing"/>, negativi).</summary>
+    public void DeleteMediaMonkeyMissing(IReadOnlyCollection<long> ids)
+    {
+        if (ids.Count == 0) return;
+        lock (_gate)
+        {
+            using var cmd = _connection.CreateCommand();
+            cmd.CommandText = "DELETE FROM mm_missing WHERE id = $id;";
+            var id = cmd.Parameters.Add("$id", SqliteType.Integer);
+            foreach (var value in ids)
+            {
+                id.Value = -value;
+                cmd.ExecuteNonQuery();
+            }
         }
     }
 

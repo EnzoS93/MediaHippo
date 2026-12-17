@@ -149,6 +149,29 @@ public sealed class MediaMonkeyImporterTests : IDisposable
     }
 
     [Fact]
+    public void RemembersSongsNotFoundForTheHealthPanel()
+    {
+        CreateMediaMonkeyDb();
+        var (db, library) = CreateLibrary();
+        using (db)
+        {
+            new MediaMonkeyImporter(db, library).Import(_mmPath, new MediaMonkeyImportOptions());
+            var missing = Assert.Single(db.LoadMediaMonkeyMissing());
+            Assert.Equal("Mancante", missing.Title);
+            Assert.Equal(@"E:\Musica\Mancante.mp3", missing.Path);
+            Assert.True(missing.Id < 0);
+            Assert.Equal([missing], MediaMonkeyImporter.StillMissing([missing], library.Snapshot(), p => p));
+
+            // Quando il file arriva nella libreria non è più tra i mancanti.
+            var found = new Track { Path = @"G:\Musica\Mancante.mp3", FileSize = 9 };
+            Assert.Empty(MediaMonkeyImporter.StillMissing([missing], [found], p => p));
+
+            db.DeleteMediaMonkeyMissing([missing.Id]);
+            Assert.Empty(db.LoadMediaMonkeyMissing());
+        }
+    }
+
+    [Fact]
     public void RejectsOtherDatabases()
     {
         using (var c = new SqliteConnection($"Data Source={_mmPath};Pooling=False"))
