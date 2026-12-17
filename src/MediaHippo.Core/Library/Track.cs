@@ -25,6 +25,7 @@ public sealed class Track
     public string Codec { get; set; } = "";
 
     /// <summary>Valutazione 0–5 stelle.</summary>
+    /// <summary>Voto in mezze stelle: 0 = nessun voto, 1 = mezza stella, 10 = cinque stelle.</summary>
     public int Rating { get; set; }
     public int PlayCount { get; set; }
     public long LastPlayedTicks { get; set; }

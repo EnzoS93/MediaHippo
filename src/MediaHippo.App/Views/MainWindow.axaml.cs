@@ -155,12 +155,11 @@ public partial class MainWindow : Window
         menu.Open(TrackGrid);
     }
 
-    /// <summary>Clic su una stella nella colonna Voto: assegna il voto, o lo azzera se è già quello.</summary>
-    private void OnRowStarClick(object? sender, RoutedEventArgs e)
+    /// <summary>Clic sulle stelle della colonna Voto (anche mezze stelle); clic sullo stesso voto lo azzera.</summary>
+    private void OnRowRatingChosen(object? sender, RatingChosenEventArgs e)
     {
-        if (sender is not Button { DataContext: TrackRow row, Tag: string tag } || !int.TryParse(tag, out var value)) return;
-        if (DataContext is not MainViewModel vm) return;
-        vm.SetRating([row], row.Rating == value ? 0 : value);
+        if (sender is not Control { DataContext: TrackRow row } || DataContext is not MainViewModel vm) return;
+        vm.SetRating([row], e.Value);
         e.Handled = true;
     }
 
@@ -226,8 +225,8 @@ public partial class MainWindow : Window
         switch (id)
         {
             case "delete-selected": OnDeleteClick(this, new RoutedEventArgs()); break;
-            case "rate-playing-1": Vm.Player.RateCommand.Execute("1"); break;
-            case "rate-playing-5": Vm.Player.RateCommand.Execute("5"); break;
+            case "rate-playing-1": Vm.Player.ToggleRating(2); break;
+            case "rate-playing-5": Vm.Player.ToggleRating(10); break;
             case "properties-playing": await ShowPropertiesAsync(Vm.Player.CurrentTrack); break;
             case "properties-selected": await ShowSelectedPropertiesAsync(); break;
             case "show-playing": Vm.ShowPlaying(); break;
@@ -375,7 +374,7 @@ public partial class MainWindow : Window
         }
         else if (e.Key >= Key.D0 && e.Key <= Key.D5 && e.KeyModifiers == KeyModifiers.Control)
         {
-            Vm.SetRating(SelectedRows(), e.Key - Key.D0);
+            Vm.SetRating(SelectedRows(), (e.Key - Key.D0) * 2);
             e.Handled = true;
         }
     }

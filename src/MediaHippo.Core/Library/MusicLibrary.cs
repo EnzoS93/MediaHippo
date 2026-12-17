@@ -152,9 +152,10 @@ public sealed class MusicLibrary
             .ToList();
     }
 
+    /// <summary>Voto in mezze stelle, da 0 (nessun voto) a 10 (cinque stelle).</summary>
     public void SetRating(Track track, int rating)
     {
-        track.Rating = Math.Clamp(rating, 0, 5);
+        track.Rating = Math.Clamp(rating, 0, 10);
         _database.SetRating(track.Id, track.Rating);
     }
 

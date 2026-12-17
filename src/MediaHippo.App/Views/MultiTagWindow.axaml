@@ -58,11 +58,7 @@
       </StackPanel>
       <TextBlock Grid.Row="5" Classes="label" Text="Valutazione" />
       <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="-2,0,0,8">
-        <Button x:Name="Star1" Classes="star" Content="★" Tag="1" Click="OnStarClick" Height="30" />
-        <Button x:Name="Star2" Classes="star" Content="★" Tag="2" Click="OnStarClick" Height="30" />
-        <Button x:Name="Star3" Classes="star" Content="★" Tag="3" Click="OnStarClick" Height="30" />
-        <Button x:Name="Star4" Classes="star" Content="★" Tag="4" Click="OnStarClick" Height="30" />
-        <Button x:Name="Star5" Classes="star" Content="★" Tag="5" Click="OnStarClick" Height="30" />
+        <v:StarRating x:Name="Stars" StarSize="18" StarWidth="20" VerticalAlignment="Center" RatingChosen="OnRatingChosen" />
         <TextBlock x:Name="RatingNote" Classes="label" Margin="10,0,0,0" />
       </StackPanel>
       <CheckBox Grid.Row="6" Grid.Column="1" x:Name="NumberBox"

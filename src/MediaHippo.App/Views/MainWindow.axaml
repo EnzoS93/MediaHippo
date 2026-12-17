@@ -97,11 +97,7 @@
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6" Margin="0,0,6,0">
                 <StackPanel Orientation="Horizontal" Spacing="0" VerticalAlignment="Center" Margin="0,0,8,0"
                             IsEnabled="{Binding HasTrack}" ToolTip.Tip="Valutazione del brano">
-                  <Button Classes="star" Classes.on="{Binding Star1}" Command="{Binding RateCommand}" CommandParameter="1" Content="★" />
-                  <Button Classes="star" Classes.on="{Binding Star2}" Command="{Binding RateCommand}" CommandParameter="2" Content="★" />
-                  <Button Classes="star" Classes.on="{Binding Star3}" Command="{Binding RateCommand}" CommandParameter="3" Content="★" />
-                  <Button Classes="star" Classes.on="{Binding Star4}" Command="{Binding RateCommand}" CommandParameter="4" Content="★" />
-                  <Button Classes="star" Classes.on="{Binding Star5}" Command="{Binding RateCommand}" CommandParameter="5" Content="★" />
+                  <v:StarRating Value="{Binding Rating}" Command="{Binding RateCommand}" StarSize="17" StarWidth="18" Height="44" />
                 </StackPanel>
                 <Button Classes="icon" ToolTip.Tip="Precedente" Command="{Binding PreviousCommand}">
                   <v:StrokeIcon Data="{StaticResource IconPrevious}" Width="20" Height="20" />
@@ -354,11 +350,16 @@
                 <MenuItem x:Name="AddToPlaylistMenu" Header="Aggiungi a playlist" />
                 <MenuItem x:Name="RemoveFromPlaylistMenu" Header="Togli dalla playlist" Click="OnRemoveFromPlaylistClick" />
                 <MenuItem Header="Valutazione">
-                  <MenuItem Header="★★★★★" Tag="5" Click="OnRateClick" />
-                  <MenuItem Header="★★★★" Tag="4" Click="OnRateClick" />
-                  <MenuItem Header="★★★" Tag="3" Click="OnRateClick" />
-                  <MenuItem Header="★★" Tag="2" Click="OnRateClick" />
-                  <MenuItem Header="★" Tag="1" Click="OnRateClick" />
+                  <MenuItem Header="★★★★★" Tag="10" Click="OnRateClick" />
+                  <MenuItem Header="★★★★½" Tag="9" Click="OnRateClick" />
+                  <MenuItem Header="★★★★" Tag="8" Click="OnRateClick" />
+                  <MenuItem Header="★★★½" Tag="7" Click="OnRateClick" />
+                  <MenuItem Header="★★★" Tag="6" Click="OnRateClick" />
+                  <MenuItem Header="★★½" Tag="5" Click="OnRateClick" />
+                  <MenuItem Header="★★" Tag="4" Click="OnRateClick" />
+                  <MenuItem Header="★½" Tag="3" Click="OnRateClick" />
+                  <MenuItem Header="★" Tag="2" Click="OnRateClick" />
+                  <MenuItem Header="½" Tag="1" Click="OnRateClick" />
                   <MenuItem Header="Nessuna" Tag="0" Click="OnRateClick" />
                 </MenuItem>
                 <Separator />
@@ -399,11 +400,7 @@
                   <DataTemplate x:DataType="vm:TrackRow">
                     <!-- Stelle cliccabili: clic sulla stessa valutazione la azzera -->
                     <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center" ToolTip.Tip="Clicca per dare il voto">
-                      <Button Classes="star mini grid" Classes.on="{Binding Star1}" Tag="1" Click="OnRowStarClick" Content="★" />
-                      <Button Classes="star mini grid" Classes.on="{Binding Star2}" Tag="2" Click="OnRowStarClick" Content="★" />
-                      <Button Classes="star mini grid" Classes.on="{Binding Star3}" Tag="3" Click="OnRowStarClick" Content="★" />
-                      <Button Classes="star mini grid" Classes.on="{Binding Star4}" Tag="4" Click="OnRowStarClick" Content="★" />
-                      <Button Classes="star mini grid" Classes.on="{Binding Star5}" Tag="5" Click="OnRowStarClick" Content="★" />
+                      <v:StarRating Value="{Binding Rating}" StarSize="12" StarWidth="15" Height="20" RatingChosen="OnRowRatingChosen" />
                     </StackPanel>
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>

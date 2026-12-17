@@ -35,10 +35,10 @@ public sealed class MediaMonkeySmartConverterTests
     [Fact]
     public void ConvertsRatingsHalfStarsAndUnrated()
     {
-        Assert.Equal("Rating AtLeast 4", Rules(Convert("""{"conditions":{"data":[{"field":"rating","operator":">=","value":"70"}]}}""")));
+        Assert.Equal("Rating AtLeast 3.5", Rules(Convert("""{"conditions":{"data":[{"field":"rating","operator":">=","value":"70"}]}}""")));
         Assert.Equal("Rating Equals 1", Rules(Convert("""{"conditions":{"data":[{"field":"rating","operator":"=","value":"20"}]}}""")));
-        Assert.Equal("Rating Equals 0;2;3;4;5", Rules(Convert("""{"conditions":{"data":[{"field":"rating","operator":"!=","value":"20"}]}}""")));
-        Assert.Equal("Rating Equals 0", Rules(Convert("""{"conditions":{"data":[{"field":"rating","operator":"=","value":"10,0,-1"}]}}""")));
+        Assert.Equal("Rating NotEquals 1", Rules(Convert("""{"conditions":{"data":[{"field":"rating","operator":"!=","value":"20"}]}}""")));
+        Assert.Equal("Rating AtMost 0.5", Rules(Convert("""{"conditions":{"data":[{"field":"rating","operator":"=","value":"10,0,-1"}]}}""")));
     }
 
     [Fact]

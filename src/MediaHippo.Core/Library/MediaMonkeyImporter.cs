@@ -177,7 +177,7 @@ public sealed class MediaMonkeyImporter
                 Id: r.GetInt64(0),
                 Path: path,
                 FileLength: r.IsDBNull(2) ? 0 : Convert.ToInt64(r.GetValue(2)),
-                Rating: ToStars(r.IsDBNull(3) ? null : Convert.ToInt32(r.GetValue(3))),
+                Rating: ToHalfStars(r.IsDBNull(3) ? null : Convert.ToInt32(r.GetValue(3))),
                 PlayCount: r.IsDBNull(4) ? 0 : Convert.ToInt32(r.GetValue(4)),
                 LastPlayed: FromDelphi(r.IsDBNull(5) ? null : Convert.ToDouble(r.GetValue(5))),
                 Added: FromDelphi(r.IsDBNull(6) ? null : Convert.ToDouble(r.GetValue(6))),
@@ -189,8 +189,9 @@ public sealed class MediaMonkeyImporter
 
     private static string? Text(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetValue(i)?.ToString();
 
-    /// <summary>MediaMonkey usa 0–100 (20 per stella, -1 = nessuna valutazione).</summary>
-    internal static int? ToStars(int? rating) => rating is null or < 0 ? null : (int)Math.Round(Math.Clamp(rating.Value, 0, 100) / 20.0);
+    /// <summary>MediaMonkey usa 0–100 (20 per stella, 10 per mezza stella, -1 = nessuna valutazione); MediaHippo 0–10.</summary>
+    internal static int? ToHalfStars(int? rating) =>
+        rating is null or < 0 ? null : (int)Math.Round(Math.Clamp(rating.Value, 0, 100) / 10.0, MidpointRounding.AwayFromZero);
 
     internal static DateTime? FromDelphi(double? value) =>
         value is null or <= 1 or > 2958465 ? null : DelphiEpoch.AddDays(value.Value);

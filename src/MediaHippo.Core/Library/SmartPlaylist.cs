@@ -207,7 +207,7 @@ public sealed class SmartPlaylist
     private static double NumberOf(Track t, SmartField field) => field switch
     {
         SmartField.Year => t.Year,
-        SmartField.Rating => t.Rating,
+        SmartField.Rating => t.Rating / 2.0, // nelle regole il voto si scrive in stelle, anche 3.5
         SmartField.PlayCount => t.PlayCount,
         SmartField.DurationSeconds => t.DurationMs / 1000.0,
         SmartField.Bitrate => t.Bitrate,

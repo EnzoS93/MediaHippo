@@ -35,13 +35,6 @@ public sealed partial class TrackRow(Track track, int number, TrackSources? sour
     public string Source => sources?.SourceOf(FullPath) ?? "";
 
     public int Rating => Track.Rating;
-    public string Stars => new string('★', Track.Rating);
-    public string EmptyStars => new string('★', 5 - Track.Rating);
-    public bool Star1 => Track.Rating >= 1;
-    public bool Star2 => Track.Rating >= 2;
-    public bool Star3 => Track.Rating >= 3;
-    public bool Star4 => Track.Rating >= 4;
-    public bool Star5 => Track.Rating >= 5;
 
     [ObservableProperty]
     public partial bool IsPlaying { get; set; }
@@ -49,12 +42,5 @@ public sealed partial class TrackRow(Track track, int number, TrackSources? sour
     public void RefreshRating()
     {
         OnPropertyChanged(nameof(Rating));
-        OnPropertyChanged(nameof(Stars));
-        OnPropertyChanged(nameof(EmptyStars));
-        OnPropertyChanged(nameof(Star1));
-        OnPropertyChanged(nameof(Star2));
-        OnPropertyChanged(nameof(Star3));
-        OnPropertyChanged(nameof(Star4));
-        OnPropertyChanged(nameof(Star5));
     }
 }

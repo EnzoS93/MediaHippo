@@ -181,9 +181,9 @@ public static partial class MediaMonkeySmartConverter
     }
 
     /// <summary>
-    /// MediaMonkey usa 0–100 (anche mezze stelle) e -1 per "senza voto"; MediaHippo stelle intere 0–5.
-    /// Si prendono tutti i valori possibili di MediaMonkey che soddisfano la condizione e si guardano
-    /// le stelle in cui l'importazione li trasforma.
+    /// MediaMonkey usa 0–100 (10 per mezza stella) e -1 per "senza voto"; nelle regole di MediaHippo il voto
+    /// si scrive in stelle (anche 3.5) e "senza voto" vale 0. Si prendono tutti i valori possibili di
+    /// MediaMonkey che soddisfano la condizione e si guarda in quali voti di MediaHippo diventano.
     /// </summary>
     private static List<SmartRule>? ConvertRating(string op, string value)
     {
@@ -205,19 +205,22 @@ public static partial class MediaMonkeySmartConverter
         };
         if (test is null) return null;
 
-        static int Stars(int mm) => MediaMonkeyImporter.ToStars(mm) ?? 0;
-        var possible = new[] { -1, 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
-        var stars = possible.Where(v => test(v)).Select(Stars).Distinct().Order().ToList();
+        static int Halves(int mm) => MediaMonkeyImporter.ToHalfStars(mm) ?? 0;
+        static string Stars(int halves) => (halves / 2.0).ToString(CultureInfo.InvariantCulture);
+        static SmartRule Rule(SmartOperator op, string value) => new() { Field = SmartField.Rating, Operator = op, Value = value };
 
-        if (stars.Count == 6) return []; // tutte le stelle: la condizione non filtra nulla
-        if (stars.Count == 0)
-            return [new SmartRule { Field = SmartField.Rating, Operator = SmartOperator.Equals, Value = "-1" }];
-        var contiguous = stars[^1] - stars[0] == stars.Count - 1;
-        if (contiguous && stars[^1] == 5 && stars.Count > 1)
-            return [new SmartRule { Field = SmartField.Rating, Operator = SmartOperator.AtLeast, Value = stars[0].ToString(CultureInfo.InvariantCulture) }];
-        if (contiguous && stars[0] == 0 && stars.Count > 1)
-            return [new SmartRule { Field = SmartField.Rating, Operator = SmartOperator.AtMost, Value = stars[^1].ToString(CultureInfo.InvariantCulture) }];
-        return [new SmartRule { Field = SmartField.Rating, Operator = SmartOperator.Equals, Value = string.Join(";", stars) }];
+        var possible = new[] { -1, 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 };
+        var all = possible.Select(Halves).Distinct().Order().ToList();
+        var chosen = possible.Where(v => test(v)).Select(Halves).Distinct().Order().ToList();
+        var excluded = all.Except(chosen).ToList();
+
+        if (excluded.Count == 0) return []; // la condizione non filtra nulla
+        if (chosen.Count == 0) return [Rule(SmartOperator.Equals, "-1")];
+        var contiguous = chosen[^1] - chosen[0] == chosen.Count - 1;
+        if (contiguous && chosen[^1] == 10 && chosen.Count > 1) return [Rule(SmartOperator.AtLeast, Stars(chosen[0]))];
+        if (contiguous && chosen[0] == 0 && chosen.Count > 1) return [Rule(SmartOperator.AtMost, Stars(chosen[^1]))];
+        if (chosen.Count <= excluded.Count) return [Rule(SmartOperator.Equals, string.Join(";", chosen.Select(Stars)))];
+        return [Rule(SmartOperator.NotEquals, string.Join(";", excluded.Select(Stars)))];
     }
 
     private static SmartField? FieldOf(string field) => field switch

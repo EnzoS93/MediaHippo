@@ -54,11 +54,8 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty] public partial string? LastError { get; set; }
 
     public bool HasTrack => CurrentTrack is not null;
-    public bool Star1 => (CurrentTrack?.Rating ?? 0) >= 1;
-    public bool Star2 => (CurrentTrack?.Rating ?? 0) >= 2;
-    public bool Star3 => (CurrentTrack?.Rating ?? 0) >= 3;
-    public bool Star4 => (CurrentTrack?.Rating ?? 0) >= 4;
-    public bool Star5 => (CurrentTrack?.Rating ?? 0) >= 5;
+    /// <summary>Voto del brano corrente in mezze stelle (0–10).</summary>
+    public int Rating => CurrentTrack?.Rating ?? 0;
 
     /// <summary>La valutazione del brano corrente è cambiata dalla barra di trasporto.</summary>
     public event Action<Track>? RatingChanged;
@@ -71,19 +68,27 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     public void RefreshStars()
     {
-        OnPropertyChanged(nameof(Star1));
-        OnPropertyChanged(nameof(Star2));
-        OnPropertyChanged(nameof(Star3));
-        OnPropertyChanged(nameof(Star4));
-        OnPropertyChanged(nameof(Star5));
+        OnPropertyChanged(nameof(Rating));
     }
 
-    /// <summary>Clic sulla stella N: imposta N stelle; un secondo clic sulla stessa stella toglie la valutazione.</summary>
+    /// <summary>Imposta il voto (in mezze stelle) scelto sulle stelle; lo zero toglie la valutazione.</summary>
     [RelayCommand]
-    private void Rate(string? stars)
+    private void Rate(int halfStars)
     {
-        if (CurrentTrack is not { } track || !int.TryParse(stars, out var value)) return;
-        _services.Library.SetRating(track, track.Rating == value ? 0 : value);
+        if (CurrentTrack is not { } track) return;
+        SetPlayingRating(track, halfStars);
+    }
+
+    /// <summary>Scorciatoie "1 stella" / "5 stelle": assegna il voto, o lo toglie se è già quello.</summary>
+    public void ToggleRating(int halfStars)
+    {
+        if (CurrentTrack is not { } track) return;
+        SetPlayingRating(track, track.Rating == halfStars ? 0 : halfStars);
+    }
+
+    private void SetPlayingRating(Track track, int value)
+    {
+        _services.Library.SetRating(track, value);
         RefreshStars();
         RatingChanged?.Invoke(track);
     }

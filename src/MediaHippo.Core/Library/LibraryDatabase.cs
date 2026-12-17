@@ -8,7 +8,7 @@ namespace MediaHippo.Core.Library;
 /// </summary>
 public sealed class LibraryDatabase : IDisposable
 {
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
 
     private readonly SqliteConnection _connection;
     private readonly Lock _gate = new();
@@ -45,6 +45,8 @@ public sealed class LibraryDatabase : IDisposable
         if (version < 1) CreateSchemaV1();
         // v2: playlist automatiche, le regole sono salvate in JSON (null = playlist normale).
         if (version < 2) Execute("ALTER TABLE playlists ADD COLUMN rules TEXT;");
+        // Dalla versione 3 il voto è in mezze stelle (0–10) invece che in stelle (0–5).
+        if (version < 3) Execute("UPDATE tracks SET rating = rating * 2 WHERE rating > 0;");
         Execute($"PRAGMA user_version = {SchemaVersion};");
     }
 
@@ -266,7 +268,7 @@ public sealed class LibraryDatabase : IDisposable
         {
             using var cmd = _connection.CreateCommand();
             cmd.CommandText = "UPDATE tracks SET rating = $r WHERE id = $id;";
-            cmd.Parameters.AddWithValue("$r", Math.Clamp(rating, 0, 5));
+            cmd.Parameters.AddWithValue("$r", Math.Clamp(rating, 0, 10));
             cmd.Parameters.AddWithValue("$id", trackId);
             cmd.ExecuteNonQuery();
         }

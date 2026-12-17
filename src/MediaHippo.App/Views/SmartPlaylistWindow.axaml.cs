@@ -136,7 +136,7 @@ public partial class SmartPlaylistWindow : Window
         foreach (var op in row.Operators) row.OperatorBox.Items.Add(new ComboBoxItem { Content = OperatorLabel(op) });
         var index = wanted is { } w ? row.Operators.IndexOf(w) : -1;
         row.OperatorBox.SelectedIndex = index >= 0 ? index : 0;
-        row.ValueBox.PlaceholderText = SmartPlaylist.KindOf(field) switch
+        row.ValueBox.PlaceholderText = field == SmartField.Rating ? "stelle, anche 3.5" : SmartPlaylist.KindOf(field) switch
         {
             SmartFieldKind.Date => "giorni, es. 30",
             SmartFieldKind.Number => "numero; più valori separati da ;",

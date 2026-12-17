@@ -8,7 +8,7 @@ public sealed class SmartPlaylistTests
 
     private static Track T(string title, string genre, int year, int rating, int plays = 0, int lastPlayedDaysAgo = -1) => new()
     {
-        Title = title, Artist = "Artista " + title, Genre = genre, Year = year, Rating = rating, PlayCount = plays,
+        Title = title, Artist = "Artista " + title, Genre = genre, Year = year, Rating = rating * 2, PlayCount = plays,
         LastPlayedTicks = lastPlayedDaysAgo < 0 ? 0 : Now.AddDays(-lastPlayedDaysAgo).Ticks,
     };
 
@@ -120,5 +120,16 @@ public sealed class SmartPlaylistTests
         var first = smart.Evaluate(Library, Now).Select(t => t.Title).ToList();
         Assert.Equal(2, first.Count);
         Assert.Equal(first, smart.Evaluate(Library, Now.AddHours(3)).Select(t => t.Title).ToList());
+    }
+
+    [Fact]
+    public void RatingRulesAcceptHalfStars()
+    {
+        var tracks = Library.Select(t => new Track { Title = t.Title, Rating = t.Rating }).ToList();
+        tracks[2].Rating = 7; // 3 stelle e mezza
+        var smart = new SmartPlaylist { Rules = [new() { Field = SmartField.Rating, Operator = SmartOperator.AtLeast, Value = "3,5" }] };
+        Assert.Equal(["Due", "Quattro", "Tre", "Uno"], smart.Evaluate(tracks, Now).Select(t => t.Title).Order());
+        var exact = new SmartPlaylist { Rules = [new() { Field = SmartField.Rating, Operator = SmartOperator.Equals, Value = "3.5" }] };
+        Assert.Equal(["Tre"], exact.Evaluate(tracks, Now).Select(t => t.Title));
     }
 }

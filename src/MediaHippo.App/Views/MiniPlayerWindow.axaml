@@ -40,11 +40,7 @@
               <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
               <TextBlock Text="{Binding Artist}" FontSize="12" Classes="muted" TextTrimming="CharacterEllipsis" />
               <StackPanel x:Name="CompactStars" Orientation="Horizontal" IsEnabled="{Binding HasTrack}" Margin="-4,0,0,0">
-                <Button Classes="star mini" Classes.on="{Binding Star1}" Command="{Binding RateCommand}" CommandParameter="1" Content="★" />
-                <Button Classes="star mini" Classes.on="{Binding Star2}" Command="{Binding RateCommand}" CommandParameter="2" Content="★" />
-                <Button Classes="star mini" Classes.on="{Binding Star3}" Command="{Binding RateCommand}" CommandParameter="3" Content="★" />
-                <Button Classes="star mini" Classes.on="{Binding Star4}" Command="{Binding RateCommand}" CommandParameter="4" Content="★" />
-                <Button Classes="star mini" Classes.on="{Binding Star5}" Command="{Binding RateCommand}" CommandParameter="5" Content="★" />
+                <v:StarRating Value="{Binding Rating}" Command="{Binding RateCommand}" StarSize="12" StarWidth="15" Height="20" Margin="4,0,0,0" HorizontalAlignment="Left" />
               </StackPanel>
             </StackPanel>
 
@@ -87,11 +83,7 @@
             <TextBlock Text="{Binding Artist}" FontSize="12.5" Classes="muted" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
           </StackPanel>
           <StackPanel Grid.Row="2" Orientation="Horizontal" IsEnabled="{Binding HasTrack}" HorizontalAlignment="Center" Margin="0,2,0,0">
-            <Button Classes="star" Height="28" Classes.on="{Binding Star1}" Command="{Binding RateCommand}" CommandParameter="1" Content="★" />
-            <Button Classes="star" Height="28" Classes.on="{Binding Star2}" Command="{Binding RateCommand}" CommandParameter="2" Content="★" />
-            <Button Classes="star" Height="28" Classes.on="{Binding Star3}" Command="{Binding RateCommand}" CommandParameter="3" Content="★" />
-            <Button Classes="star" Height="28" Classes.on="{Binding Star4}" Command="{Binding RateCommand}" CommandParameter="4" Content="★" />
-            <Button Classes="star" Height="28" Classes.on="{Binding Star5}" Command="{Binding RateCommand}" CommandParameter="5" Content="★" />
+            <v:StarRating Value="{Binding Rating}" Command="{Binding RateCommand}" StarSize="17" StarWidth="20" Height="28" />
           </StackPanel>
           <Slider Grid.Row="3" Classes="thin" Margin="0,4,0,0" Minimum="0" Maximum="{Binding DurationSeconds}"
                   Value="{Binding PositionSeconds}" />

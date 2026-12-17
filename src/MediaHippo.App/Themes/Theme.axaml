@@ -4,7 +4,8 @@
   Tutti i colori sono risorse qui sotto: per cambiare stile basta modificare questo file.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="using:MediaHippo.App.Views">
   <Styles.Resources>
     <ResourceDictionary>
       <!-- Due palette: "Vetro scuro" e "Vetro chiaro". Si sceglie nelle Impostazioni. -->
@@ -366,6 +367,14 @@
   <Style Selector="Button.star:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource MhStarDisabled}" />
+  </Style>
+
+  <!-- Stelle con mezze stelle -->
+  <Style Selector="v|StarRating">
+    <Setter Property="FilledBrush" Value="{DynamicResource MhAccentLight}" />
+    <Setter Property="EmptyBrush" Value="{DynamicResource MhEmptyStars}" />
+    <Setter Property="HoverBrush" Value="{DynamicResource MhAccent}" />
+    <Setter Property="DisabledBrush" Value="{DynamicResource MhStarDisabled}" />
   </Style>
 
   <!-- Coda nel pannello destro: righe a filo, senza margini attorno -->

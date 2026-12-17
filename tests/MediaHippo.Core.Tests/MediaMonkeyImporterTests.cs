@@ -74,11 +74,11 @@ public sealed class MediaMonkeyImporterTests : IDisposable
 
             var tracks = db.LoadAllTracks().ToDictionary(t => t.Title);
             var corsa = tracks["Ultima corsa"];
-            Assert.Equal(4, corsa.Rating);
+            Assert.Equal(8, corsa.Rating); // 80 = 4 stelle = 8 mezze stelle
             Assert.Equal(12, corsa.PlayCount);
             Assert.Equal(new DateTime(2024, 12, 14, 12, 0, 0), new DateTime(corsa.LastPlayedTicks));
             Assert.Equal(new DateTime(2023, 3, 15), new DateTime(corsa.AddedTicks));
-            Assert.Equal(5, tracks["Spostata"].Rating);
+            Assert.Equal(10, tracks["Spostata"].Rating);
 
             var playlist = db.LoadPlaylists().Single(p => p.Name != "Più ascoltati");
             Assert.Equal("Auto / Viaggio", playlist.Name);

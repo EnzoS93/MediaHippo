@@ -64,20 +64,15 @@ public partial class MultiTagWindow : Window
         return text == _initial[box].Trim() ? null : text;
     }
 
-    private void OnStarClick(object? sender, RoutedEventArgs e)
+    private void OnRatingChosen(object? sender, RatingChosenEventArgs e)
     {
-        if (sender is not Button { Tag: string tag } || !int.TryParse(tag, out var value)) return;
-        _rating = _rating == value ? 0 : value;
+        _rating = e.Value;
         _ratingChanged = true;
         RatingNote.Text = "";
         RefreshStars();
     }
 
-    private void RefreshStars()
-    {
-        Button[] stars = [Star1, Star2, Star3, Star4, Star5];
-        for (var i = 0; i < stars.Length; i++) stars[i].Classes.Set("on", i < _rating);
-    }
+    private void RefreshStars() => Stars.Value = _rating;
 
     private void OnCancelClick(object? sender, RoutedEventArgs e) => Close();
 
